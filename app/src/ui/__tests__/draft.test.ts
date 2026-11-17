@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { defaultDraft, stepErrors, stepWarnings, toRunRequest, fromRunRequest, weightSum, activeAssets } from "../wizard/draft";
+import { beginnerDraft, defaultDraft, stepErrors, stepWarnings, toRunRequest, fromRunRequest, weightSum, activeAssets } from "../wizard/draft";
+import type { PresetSet } from "../../contracts/types";
 import { addAsset, reconcile, removeAsset } from "../wizard/reconcile";
 import { normaliseWeights } from "../wizard/PortfoliosStep";
 // The real request validator (app/src/sim), the one the Review step calls through services.simulation.validate.
@@ -67,12 +68,12 @@ describe("wizard validation", () => {
 
   it("validates the yearly rise of the monthly amount", () => {
     for (const bad of ["abc", "-60", "150"]) {
-      expect(stepErrors({ ...defaultDraft(), contributionGrowthPct: bad }, "plan").contributionGrowthPct).toBeDefined();
+      expect(stepErrors({ ...defaultDraft(), contributionGrowthPct: bad }, "options").contributionGrowthPct).toBeDefined();
     }
     for (const ok of ["0", "", "2.5", "-3"]) {
-      expect(stepErrors({ ...defaultDraft(), contributionGrowthPct: ok }, "plan").contributionGrowthPct).toBeUndefined();
+      expect(stepErrors({ ...defaultDraft(), contributionGrowthPct: ok }, "options").contributionGrowthPct).toBeUndefined();
     }
-    expect(stepWarnings({ ...defaultDraft(), contributionGrowthPct: "15" }, "plan").contributionGrowthPct).toMatch(/doubles/);
+    expect(stepWarnings({ ...defaultDraft(), contributionGrowthPct: "15" }, "options").contributionGrowthPct).toMatch(/doubles/);
   });
 });
 
@@ -134,6 +135,32 @@ describe("request building", () => {
     expect(r.inflationAnnual).toBeCloseTo(0.02);
     expect(r.annualFee).toBeCloseTo(0.002);
     expect(validateRequest(r)).toEqual([]);
+  });
+
+  it("keeps real presets in today's money without applying a second inflation adjustment", () => {
+    const presets: PresetSet = {
+      schemaVersion: 1,
+      snapshotId: "history-100y",
+      method: "Percentiles of real 20-year historical periods.",
+      disclosure: "US history only; other markets differ.",
+      basis: "real",
+      assets: [
+        { kind: "stocks", sourceAssetId: "eq", label: "Stocks", levels: { cautious: { expectedAnnualReturn: 0.04, annualVolatility: 0.18, explanation: "Low range" }, middle: { expectedAnnualReturn: 0.07, annualVolatility: 0.18, explanation: "Middle range" }, hopeful: { expectedAnnualReturn: 0.1, annualVolatility: 0.18, explanation: "High range" } } },
+        { kind: "bonds", sourceAssetId: "bd", label: "Bonds", levels: { cautious: { expectedAnnualReturn: 0.01, annualVolatility: 0.06, explanation: "Low range" }, middle: { expectedAnnualReturn: 0.03, annualVolatility: 0.06, explanation: "Middle range" }, hopeful: { expectedAnnualReturn: 0.05, annualVolatility: 0.06, explanation: "High range" } } },
+        { kind: "cash", sourceAssetId: "cash", label: "Cash", levels: { cautious: { expectedAnnualReturn: -0.01, annualVolatility: 0.01, explanation: "Low range" }, middle: { expectedAnnualReturn: 0.005, annualVolatility: 0.01, explanation: "Middle range" }, hopeful: { expectedAnnualReturn: 0.02, annualVolatility: 0.01, explanation: "High range" } } },
+      ],
+      correlation: [[1, 0.2, 0.1], [0.2, 1, 0.3], [0.1, 0.3, 1]],
+      checksumSha256: "0".repeat(64),
+    };
+    const request = toRunRequest({ ...beginnerDraft(), presets });
+    expect(request.inflationAdjusted).toBe(true);
+    expect(request.inflationAnnual).toBe(0);
+    expect(request.data.kind).toBe("assumptions");
+    if (request.data.kind === "assumptions") {
+      expect(request.data.assets[0]?.expectedAnnualReturn).toBe(0.07);
+      expect(request.data.assets[0]?.source).toContain("history-100y");
+    }
+    expect(validateRequest(request)).toEqual([]);
   });
 
   it("round-trips through a saved request", () => {

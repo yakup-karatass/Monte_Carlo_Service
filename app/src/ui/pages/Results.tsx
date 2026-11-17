@@ -24,6 +24,7 @@ import { Compare } from "../results/Compare";
 import { ModelAgreement } from "../results/ModelAgreement";
 import { AssumptionsCard } from "../results/AssumptionsCard";
 import { SaveScenario } from "../results/SaveScenario";
+import { LeversPanel } from "../results/Levers";
 
 export const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)"];
 
@@ -54,7 +55,10 @@ export function Results() {
     return (
       <div className="page">
         <div className="wrap">
-          <h1>Results</h1>
+          <div className="page-head">
+            <h1>Results</h1>
+            <Disclaimer />
+          </div>
           <div className="empty">
             <p>There is no simulation yet. Describe a plan and run it, or open one of your saved scenarios.</p>
             <div className="btn-row">
@@ -66,7 +70,6 @@ export function Results() {
               </a>
             </div>
           </div>
-          <Disclaimer />
         </div>
       </div>
     );
@@ -143,7 +146,7 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
             </p>
           </Notice>
         )}
-        {result?.warnings.map((w) => (
+        {result?.warnings.slice(0, 1).map((w) => (
           <div style={{ marginTop: 12 }} key={w}>
             <Notice kind="warn">
               <p>{w}</p>
@@ -236,9 +239,34 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
 
         {hasData && metrics && result && (
           <div style={{ opacity: interim ? 0.92 : 1 }}>
-            <div style={{ marginTop: 24 }}>
-              <Guide unit={unit} />
-            </div>
+            <section className="answer-cards" aria-label="Three key results">
+              <article className="answer-card">
+                <h2>Typical ending value</h2>
+                <p className="answer-value">{formatMoney(metrics.terminalQuantiles.p50.value, currency)}</p>
+                <p>Half of these {unit.plural} end above this value and half below.</p>
+              </article>
+              <article className="answer-card">
+                <h2>Bad case</h2>
+                <p className="answer-value">{formatMoney(metrics.terminalQuantiles.p5.value, currency)}</p>
+                <p>{worstFiveText(metrics.terminalQuantiles.p5, currency, unit)}</p>
+              </article>
+              <article className="answer-card">
+                <h2>{stress ? "Past periods below what was paid in" : "Chance of ending below what was paid in"}</h2>
+                <p className="answer-value">{formatPct(metrics.lossProbability.value, 0)}</p>
+                <p>{explain.loss}</p>
+              </article>
+            </section>
+
+            <LeversPanel
+              request={request}
+              baseSeed={result.provenance.seed}
+              portfolioId={portfolio.id}
+              model={model}
+              ready={!running && !stress && result.status === "final"}
+              waitingText={stress ? "Sensitivity comparisons use simulated futures; they are not shown for the historical stress test." : "The comparisons start when this run is complete."}
+              baseline={goal !== undefined ? metrics.goalProbability : metrics.terminalQuantiles.p50}
+            />
+
             <section className="section" aria-labelledby="fan-title">
               <div className="section-head">
                 <div>
@@ -272,6 +300,15 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                 <LineKey unit={unit} />
               </div>
             </section>
+
+            <details className="show-details">
+              <summary>Show details</summary>
+              {result.warnings.length > 1 && (
+                <div className="details-warnings">
+                  {result.warnings.slice(1).map((w) => <Notice kind="warn" key={w}><p>{w}</p></Notice>)}
+                </div>
+              )}
+              <div style={{ marginTop: 24 }}><Guide unit={unit} /></div>
 
             <section className="section" aria-labelledby="end-title">
               <div className="two-col">
@@ -399,12 +436,10 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
               <AssumptionsCard request={request} result={result} />
               {!running && <SaveScenario request={request} fingerprint={result.provenance.fingerprint} />}
             </section>
+            </details>
           </div>
         )}
 
-        <div style={{ marginTop: 32 }}>
-          <Disclaimer />
-        </div>
       </div>
     </div>
   );

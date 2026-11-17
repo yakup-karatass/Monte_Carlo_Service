@@ -21,7 +21,13 @@ export function buildEngineSpec(r: RunRequest, data: ResolvedData, seed: string)
   const usesLognormal = r.models.includes("lognormal");
   const usesStudentT = r.models.includes("studentT");
   const usesHistory = r.models.includes("bootstrap") || r.models.includes("replay");
-  const parametric = usesLognormal || usesStudentT ? { ...lognormalParams(data, warnings), antithetic: true } : null;
+  const parametric = usesLognormal || usesStudentT
+    ? {
+        ...lognormalParams(data, warnings),
+        antithetic: true,
+        ...(data.kind === "history" ? { meanEstimationMonths: data.returns.length } : {}),
+      }
+    : null;
   const spec: EngineSpec = {
     specVersion: SPEC_VERSION,
     assets: data.assetIds,

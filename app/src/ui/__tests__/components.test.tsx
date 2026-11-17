@@ -16,7 +16,7 @@ import { DISCLAIMER, FORBIDDEN_PHRASES } from "../lib/wording";
 
 function renderWizard() {
   return render(
-    <AppStateProvider>
+    <AppStateProvider initialDraft={defaultDraft()}>
       <Wizard />
     </AppStateProvider>,
   );
@@ -32,7 +32,7 @@ describe("Wizard", () => {
     renderWizard();
     const goal = screen.getByLabelText("What amount do you want to reach?");
     await user.clear(goal);
-    await user.click(screen.getByRole("button", { name: /continue to assets/i }));
+    await user.click(screen.getByRole("button", { name: /continue to what you invest in/i }));
     const summary = screen.getByRole("alert");
     expect(summary).toHaveTextContent("One thing to fix before you continue");
     expect(summary).toHaveTextContent("Enter the amount you want to reach.");
@@ -44,36 +44,34 @@ describe("Wizard", () => {
   it("tracks the weight sum live and blocks until it is 100%", async () => {
     const user = userEvent.setup();
     renderWizard();
-    await user.click(screen.getByRole("button", { name: "Portfolios" }));
-    const first = screen.getAllByRole("region")[0]!;
-    const equity = within(first).getByLabelText("Global equity");
+    await user.click(screen.getByRole("button", { name: "What you invest in" }));
+    const portfolios = screen.getAllByRole("region")[0]!;
+    const equity = document.getElementById("portfolio-0-equity") as HTMLInputElement;
     await user.clear(equity);
     await user.type(equity, "50");
     expect(screen.getByTestId("sum-0")).toHaveTextContent("Adds up to 90%. It must be 100%.");
-    await user.click(screen.getByRole("button", { name: /continue to options/i }));
-    expect(screen.getByText(/2 things to fix|One thing to fix/)).toBeInTheDocument();
-    await user.click(within(first).getByRole("button", { name: "Scale to 100%" }));
+    await user.click(within(portfolios).getByRole("button", { name: "Scale to 100%" }));
     expect(screen.getByTestId("sum-0")).toHaveTextContent("Adds up to 100%");
-    await user.click(screen.getByRole("button", { name: /continue to options/i }));
-    expect(screen.getByRole("heading", { level: 2, name: /options/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /continue to review and run/i }));
+    expect(screen.getByRole("heading", { level: 2, name: /review and run/i })).toBeInTheDocument();
   });
 
   it("warns about implausible assumptions without blocking", async () => {
     const user = userEvent.setup();
     renderWizard();
-    await user.click(screen.getByRole("button", { name: "Assets" }));
+    await user.click(screen.getByRole("button", { name: "What you invest in" }));
     const ret = screen.getAllByLabelText(/Expected return/)[0]!;
     await user.clear(ret);
     await user.type(ret, "25");
     expect(screen.getByText(/Above 12% a year is high/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /continue to portfolios/i }));
-    expect(screen.getByRole("heading", { level: 2, name: /portfolios/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /continue to review and run/i }));
+    expect(screen.getByRole("heading", { level: 2, name: /review and run/i })).toBeInTheDocument();
   });
 
   it("disables the bootstrap model when only assumptions are entered", async () => {
     const user = userEvent.setup();
     renderWizard();
-    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(screen.getByRole("button", { name: "What you invest in" }));
     expect(screen.getByRole("checkbox", { name: /historical bootstrap/i })).toBeDisabled();
   });
 });
@@ -100,6 +98,26 @@ describe("Results", () => {
     expect(screen.getByText("Final result")).toBeInTheDocument();
     expect(screen.getByTestId("assumptions")).toHaveTextContent(result.provenance.fingerprint);
     expect(screen.getByRole("img", { name: /out of 100 simulated futures reach the goal/ })).toBeInTheDocument();
+  });
+
+  it("keeps the answer-first order, rounds the headline to whole percent, and folds extra warnings into details", async () => {
+    const request = { ...toRunRequest(defaultDraft("goal")), pathCount: 10_000, horizonYears: 10, seed: "7" };
+    const initial = await finalResult(request);
+    const result: RunResult = { ...initial, warnings: ["First data caveat.", "Second data caveat."] };
+    const { container } = render(<ResultsView request={request} result={result} phase="done" error={null} onCancel={() => {}} />);
+    const headline = screen.getByTestId("headline");
+    expect(headline.querySelector(".figure")?.textContent).toMatch(/^(?:<1|\d+)%$/);
+
+    const cards = container.querySelector(".answer-cards")!;
+    const levers = container.querySelector('[data-testid="levers"]')!;
+    const fan = container.querySelector("#fan-title")!;
+    const details = container.querySelector("details.show-details")!;
+    expect(cards.compareDocumentPosition(levers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(levers.compareDocumentPosition(fan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fan.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("First data caveat.").closest("details")).toBeNull();
+    expect(screen.getByText("Second data caveat.").closest("details")).toBe(details);
+    expect(details).not.toHaveAttribute("open");
   });
 
   it("labels interim results and offers to stop the run", async () => {

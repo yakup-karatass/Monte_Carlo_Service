@@ -131,11 +131,11 @@ describe("new models (A4)", () => {
   it("offers all four models; Student-t works with assumptions, the replay needs historical data", async () => {
     const user = userEvent.setup();
     render(
-      <AppStateProvider>
+      <AppStateProvider initialDraft={defaultDraft()}>
         <Wizard />
       </AppStateProvider>,
     );
-    await user.click(screen.getByRole("button", { name: "Options" }));
+    await user.click(screen.getByRole("button", { name: "What you invest in" }));
     const t = screen.getByRole("checkbox", { name: /student-t \(fat tails\)/i });
     expect(t).toBeEnabled();
     expect(screen.getByRole("checkbox", { name: /historical replay/i })).toBeDisabled();

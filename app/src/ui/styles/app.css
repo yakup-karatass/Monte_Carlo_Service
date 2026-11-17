@@ -992,6 +992,50 @@ pre {
   padding-bottom: 32px;
   border-bottom: 1px solid var(--line);
 }
+.answer-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 0;
+}
+.answer-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.answer-card h2 {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.answer-card p { margin: 8px 0 0; }
+.answer-card .answer-value {
+  color: var(--ink);
+  font-size: var(--fs-xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.show-details { margin-top: 24px; }
+.show-details > summary {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.show-details[open] > summary { margin-bottom: 8px; }
+.details-warnings { display: grid; gap: 8px; margin-top: 16px; }
+@media (max-width: 700px) {
+  .answer-cards { grid-template-columns: 1fr; gap: 8px; }
+  .answer-card { padding: 14px 16px; }
+  .answer-card .answer-value { font-size: var(--fs-lg); }
+}
 @media (min-width: 900px) {
   .results-top {
     grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);

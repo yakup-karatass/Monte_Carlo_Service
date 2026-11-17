@@ -2,10 +2,12 @@
 // plain DevTools protocol over Node's built-in WebSocket).
 //   npm run e2e                    (from app/: builds, then runs this file)
 //   node e2e/run-e2e.mjs [browser] (needs app/dist; browser defaults to Edge, or $E2E_BROWSER)
-// It serves app/dist with the HTTP headers from dist/_headers (so the header CSP with
-// frame-ancestors applies on top of the <meta> CSP), then checks:
+//   node e2e/run-e2e.mjs https://your-project.pages.dev [browser] (checks a live deployment)
+// Local mode serves app/dist with the headers from dist/_headers; URL mode checks the supplied site.
+// Both modes check:
 //   1. the landing page is visible fast (first contentful paint, hero drawn in one pass);
-//   2. the wizard runs with each of the 4 models on the bundled snapshot; the results show a
+//   2. the beginner 3-step flow runs with the default presets and shows answer-first results/levers;
+//   3. the wizard runs with each of the 4 models on the bundled snapshot; the results show a
 //      headline, the beginner explanations, the disclaimer and the model-specific assumption
 //      (ν, replay windows, bootstrap block length);
 //   3. the Validation page renders the real report.json, its convergence chart and the
@@ -24,8 +26,20 @@ import { fileURLToPath } from "node:url";
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
 const PORT = Number(process.env.E2E_PORT ?? 5299);
 const CDP_PORT = Number(process.env.E2E_CDP_PORT ?? 9334);
+const args = process.argv.slice(2);
+const targetUrl = args.find((arg) => /^https?:\/\//i.test(arg));
+if (targetUrl) {
+  try {
+    const parsed = new URL(targetUrl);
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+  } catch {
+    console.error("Pass a valid HTTP(S) site URL, without credentials.");
+    process.exit(2);
+  }
+}
+const browserArg = args.find((arg) => arg !== targetUrl && !arg.startsWith("--"));
 const BROWSERS = [
-  process.argv[2],
+  browserArg,
   process.env.E2E_BROWSER,
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
@@ -35,8 +49,9 @@ const BROWSERS = [
   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
 ].filter(Boolean);
 const MODELS = ["lognormal", "studentT", "bootstrap", "replay"];
+const DEFAULT_SNAPSHOT_ID = "2026-11-17-221ae6";
 
-if (!existsSync(join(dist, "index.html"))) {
+if (!targetUrl && !existsSync(join(dist, "index.html"))) {
   console.error("app/dist is missing: run `npm run build` first (or `npm run e2e`).");
   process.exit(2);
 }
@@ -80,8 +95,8 @@ const server = createServer((req, res) => {
   headers["Cache-Control"] = "no-store"; // the test must always see the current build
   res.writeHead(200, headers).end(readFileSync(file));
 });
-await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
-const APP = `http://localhost:${PORT}/`;
+if (!targetUrl) await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
+const APP = targetUrl ?? `http://localhost:${PORT}/`;
 
 /* ---------- browser + DevTools protocol ---------- */
 const profile = mkdtempSync(join(tmpdir(), "risklens-e2e-"));
@@ -106,11 +121,24 @@ function check(name, ok, detail = "") {
 let ws;
 let nextId = 0;
 const pending = new Map();
-function send(method, params = {}) {
+function send(method, params = {}, timeoutMs = 15_000) {
   return new Promise((resolve, reject) => {
     const id = ++nextId;
-    pending.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`DevTools command ${method} timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+    pending.set(id, {
+      resolve: (value) => { clearTimeout(timer); resolve(value); },
+      reject: (error) => { clearTimeout(timer); reject(error); },
+    });
+    try {
+      ws.send(JSON.stringify({ id, method, params }));
+    } catch (error) {
+      pending.delete(id);
+      clearTimeout(timer);
+      reject(error);
+    }
   });
 }
 
@@ -174,13 +202,20 @@ async function runWizard(model) {
   await waitFor(`/Plan|money/i.test(window.__e2e.stepTitle()) || !!document.querySelector(".stepper")`, 10_000, "wizard");
   // Always start from the first step.
   await evaluate(`document.querySelector(".stepper li button").click()`);
-  await continueTo("asset");
+  await continueTo("invest");
+  await evaluate(`document.querySelector("details.advanced").open = true`);
   await evaluate(`window.__e2e.setChecked(document.querySelector('input[name="dataMode"][value="snapshot"]'), true)`);
-  // The default (current, month-end) snapshot is the first entry of the manifest.
   await waitFor(`!!document.querySelector('input[name="snapshot"]')`, 10_000, "snapshot list");
-  await evaluate(`window.__e2e.setChecked(document.querySelector('input[name="snapshot"]'), true)`);
-  await continueTo("portfolio");
-  await continueTo("option");
+  await evaluate(`(() => {
+    const boxes = [...document.querySelectorAll('input[name="snapshot"]')];
+    const selected = boxes.find((x) => x.checked) ?? boxes[0];
+    if (!selected) throw new Error("no bundled snapshot is available");
+    window.__e2e.setChecked(selected, true);
+  })()`);
+  await evaluate(`(() => {
+    const auto = [...document.querySelectorAll('input[type="checkbox"]')].find((x) => x.closest("label")?.textContent?.includes("Choose the models for me"));
+    if (auto?.checked) window.__e2e.setChecked(auto, false);
+  })()`);
   // Exactly one model: tick the target first, then untick the others.
   await evaluate(`(() => {
     const box = (m) => document.querySelector('input[aria-describedby="model-' + m + '-note"]');
@@ -194,6 +229,44 @@ async function runWizard(model) {
   await evaluate(`window.__e2e.click(".step-body .btn-primary", "Run the simulation")`);
   await waitFor(`location.hash === "#/results"`, 5_000, "results route");
   await waitFor(`!!window.__e2e.byText(".final-badge", "Final result") && !!document.querySelector('[data-testid="headline"]')`, 120_000, `final result (${model})`);
+}
+
+async function runBeginnerFlow() {
+  await evaluate(`location.hash = "#/plan"`);
+  await waitFor(`!!document.querySelector(".stepper")`, 10_000, "beginner wizard");
+  await evaluate(`document.querySelector(".stepper li button").click()`);
+  const steps = await evaluate(`document.querySelectorAll(".stepper li").length`);
+  check("beginner wizard: three steps", steps === 3, `${steps} steps`);
+  await continueTo("invest");
+  await waitFor(`!!document.querySelector('input[name="presetLevel"]')`, 15_000, "beginner ranges");
+  const basis = await evaluate(`document.querySelector('[data-testid="preset-source"]')?.textContent ?? ""`);
+  check("beginner wizard: preset method and today's-money disclosure", /20-year|20 year/i.test(basis) && /today.s money/i.test(basis) && /US history only/i.test(basis));
+  await continueTo("review");
+  await evaluate(`window.__e2e.click(".step-body .btn-primary", "Run the simulation")`);
+  await waitFor(`location.hash === "#/results"`, 5_000, "beginner results route");
+  await waitFor(`!!window.__e2e.byText(".final-badge", "Final result") && !!document.querySelector('[data-testid="headline"]')`, 120_000, "beginner final result");
+  await waitFor(`!!document.querySelector('[data-testid="levers-time"]')`, 120_000, "sensitivity comparisons");
+  const result = await evaluate(`(() => {
+    const q = (s) => document.querySelector(s);
+    const headline = q('[data-testid="headline"]');
+    const cards = q('.answer-cards'), levers = q('[data-testid="levers"]'), fan = q('#fan-title'), details = q('details.show-details');
+    const below = (a, b) => !!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return {
+      headline: !!headline,
+      order: below(cards, levers) && below(levers, fan) && below(fan, details),
+      doneLevers: document.querySelectorAll('[data-testid^="lever-"][data-status="done"]').length,
+      warnings: [...document.querySelectorAll('.notice-warn')].filter((n) => !n.closest('details')).length,
+      detailsClosed: details?.open === false,
+    };
+  })()`);
+  check("beginner results: headline and answer-first order", result.headline && result.order);
+  check("beginner results: all eight levers finish", result.doneLevers === 8, `${result.doneLevers} complete`);
+  check("beginner results: at most one warning above the fold", result.warnings <= 1, `${result.warnings} warnings`);
+  check("beginner results: details start folded", result.detailsClosed);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  const mobile = await evaluate(`(() => { const r = document.querySelector('[data-testid="headline"]')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; })()`);
+  check("beginner results: headline visible at 390 px", mobile);
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 }
 
 try {
@@ -249,7 +322,14 @@ try {
   check("landing: fan graphic drawn in one pass", drawn > 100, `${drawn} sampled non-transparent pixels right after load`);
   check("landing: disclaimer present", await evaluate(`/not investment advice/i.test(document.body.textContent)`));
 
-  /* 2. one run per model */
+  /* 2. the 3-step beginner journey and sensitivity panel */
+  try {
+    await runBeginnerFlow();
+  } catch (e) {
+    check("beginner flow", false, e.message);
+  }
+
+  /* 3. one run per model */
   for (const model of MODELS) {
     try {
       await runWizard(model);
@@ -274,7 +354,7 @@ try {
       check(`run ${model}: headline`, r.headline.length > 10, r.headline.slice(0, 90));
       check(`run ${model}: beginner explanations + disclaimer`, r.lineKey && r.guide && r.disclaimer);
       check(`run ${model}: model-specific assumption shown`, specific, r.dof ?? r.windows ?? r.block ?? "lognormal: none expected");
-      check(`run ${model}: snapshot named on the assumptions card`, /Bundled snapshot 2026-11-17-1df7c2/.test(r.assumptions), r.counter);
+      check(`run ${model}: default snapshot named on the assumptions card`, r.assumptions.includes(DEFAULT_SNAPSHOT_ID), r.counter);
     } catch (e) {
       check(`run ${model}`, false, e.message);
     }
@@ -297,7 +377,9 @@ try {
 
   /* 3. validation page with the real report */
   try {
-    const report = JSON.parse(readFileSync(join(dist, "validation", "report.json"), "utf8"));
+    const reportResponse = await fetch(new URL("validation/report.json", APP));
+    if (!reportResponse.ok) throw new Error(`could not load validation/report.json (HTTP ${reportResponse.status})`);
+    const report = await reportResponse.json();
     await evaluate(`location.hash = "#/validation"`);
     await waitFor(`!!document.querySelector('[data-testid="report"]')`, 15_000, "validation report");
     const v = await evaluate(`(() => ({
@@ -312,7 +394,7 @@ try {
     const highest = Math.round(Math.max(...low) * 100);
     check("validation: summary matches report.json", v.summary.includes(`${report.summary.passed} passed`) && v.summary.includes(`${report.summary.failed} failed`), v.summary.replace(/\s+/g, " ").slice(0, 80));
     check("validation: convergence chart rendered", v.convergence.length > 0, v.convergence[0]?.slice(0, 90));
-    check("validation: calibration table incl. 67% coverage", /67%/.test(v.calibration) && /band too narrow/.test(v.calibration));
+    check("validation: calibration table shows its measured low and status", low.length > 0 && v.calibration.includes(`${lowest}%`) && /band too narrow/.test(v.calibration));
     check("validation: too-narrow finding stated plainly", low.length > 0 && new RegExp(`In ${low.length} of ${report.calibration.length} checks the bands were too narrow.*only ${lowest}%${low.length > 1 ? ` to ${highest}%` : ""} of the time`).test(v.finding), v.finding.slice(0, 120));
   } catch (e) {
     check("validation page", false, e.message);
@@ -358,7 +440,7 @@ try {
 } finally {
   try { ws?.close(); } catch { /* ignore */ }
   browser.kill();
-  server.close();
+  if (server.listening) server.close();
   await sleep(300);
   try { rmSync(profile, { recursive: true, force: true }); } catch { /* the browser may still hold files */ }
 }

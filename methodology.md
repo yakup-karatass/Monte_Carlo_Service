@@ -69,6 +69,12 @@ For each path, for t = 1..T, in this order:
 - Constant-return simulations miss sequence risk.
 - The product therefore shows the headline number under each model and states the range ("roughly 52–58% depending on the model").
 
+### 3.6 Parameter uncertainty for historical estimates (iteration 3) [Documented implementation]
+- For historical lognormal and Student-t runs, the monthly log-return mean is estimated from E months of data. Each path draws one mean shift δ from N(0, Σ/E), where Σ is the estimated monthly covariance matrix, then holds that shifted mean for the path. This represents uncertainty in the estimated mean in addition to the month-to-month return variation.
+- The same mean shift is applied to Student-t shocks. Antithetic pairs use +δ and −δ for their two paths. The draw is deterministic for a given seed and batch, so runs stay reproducible across worker counts.
+- E is the number of historical months used for the estimate. User-entered assumptions treat their supplied means as fixed; bootstrap and replay keep their historical sampling methods and do not add this parameter draw.
+- Reported confidence intervals still describe simulation error of the estimated output. The parameter draw widens the simulated outcome distribution; it does not turn the interval into a guarantee about future outcomes.
+
 ## 4. Variance reduction [Background]
 
 ### 4.1 Antithetic variates (v1, parametric models only) [Checked]
@@ -142,17 +148,18 @@ Parameters come from one of three places ([data_sources.md](data_sources.md) §4
 - **User-entered assumptions:** expected annual return, annual volatility, correlations. Converted to monthly log parameters (§3.1 notation warning; validation V12). Forward-looking capital market assumptions published by asset managers are a credible reference, but their numbers are not copied into the product.
 - **Estimated from bundled open data or a user upload:** monthly log-return means, covariance matrix, and (v2) t degrees of freedom.
 - Real returns: computed month by month from nominal returns and inflation in the same snapshot.
-- **Estimation error is real** and is not in the confidence intervals. Mean returns in particular are uncertain over any historical window. v2 option: let users choose "historical mean" or a more conservative "shrunk mean" and show the effect.
+- Historical mean estimation error is represented for lognormal and Student-t by the per-path mean draw in §3.6. User-entered assumptions are treated as fixed, and bootstrap and replay do not use this parametric adjustment.
 - The assumptions card shows the estimated parameters and the data period used.
 
-## 8. Calibration backtest (stretch goal)
+## 8. Calibration backtest (iteration 3)
 
 Question: when the tool's 90% band is computed from data available at a past date, how often did the actual outcome fall inside it?
 
-1. For each start year in history, estimate parameters using **only data before that year**.
-2. Simulate a horizon (for example 10 years) and record the 5th–95th percentile band.
-3. Check whether the realized historical outcome lies in the band.
-4. Report the coverage rate. Overlapping windows are not independent; say so.
+1. For each eligible January start, estimate parameters using only earlier history (an expanding window with at least 120 months).
+2. Simulate a 10-year horizon and record the 5th–95th percentile band. Parametric lognormal and Student-t runs include the parameter uncertainty in §3.6; bootstrap remains a reference without that adjustment.
+3. Check whether the realized historical outcome lies in the band and report the measured coverage for every current bundled snapshot.
+4. The validation report's parametric calibration cases pass only when coverage is 85–95% on **each** current snapshot. Values outside that range, missing snapshot results, and actual failures remain visible as failures. This threshold does not change to fit observed results.
+5. The windows overlap and are not independent. Report their approximate count of independent outcomes and state that calibration does not cover model error.
 
 Publish the result whatever it shows. A tool that admits where its bands were too narrow is more credible than one that shows nothing.
 

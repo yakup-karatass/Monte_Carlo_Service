@@ -55,6 +55,9 @@ export async function runSimulation(
       createdAt,
       elapsedMs: performance.now() - startedAt,
       workers,
+      parameterUncertainty: Boolean(
+        spec.lognormal?.meanEstimationMonths || spec.studentT?.meanEstimationMonths,
+      ),
     }, deps.metrics);
     onUpdate(result);
     return result;

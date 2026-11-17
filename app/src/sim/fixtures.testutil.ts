@@ -31,6 +31,9 @@ export function fakeDataApi(uploads: Record<string, UploadedDataset> = {}, snaps
       throw new Error("not used");
     },
     getUploadedDataset: (checksum) => uploads[checksum],
+    loadPresets: async () => {
+      throw new Error("not used");
+    },
   };
 }
 

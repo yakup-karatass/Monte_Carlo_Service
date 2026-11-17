@@ -9,7 +9,7 @@ import { isAssetId, isLabel, isText, verifySnapshotChecksum } from "./snapshots"
 const MAX_FILE_CHARS = 200_000;
 const KINDS: readonly PresetAssetKind[] = ["stocks", "bonds", "cash"];
 const LEVELS: readonly PresetLevel[] = ["cautious", "middle", "hopeful"];
-const TOP_KEYS = ["schemaVersion", "snapshotId", "method", "disclosure", "assets", "correlation", "checksumSha256"];
+const TOP_KEYS = ["schemaVersion", "snapshotId", "method", "disclosure", "basis", "assets", "correlation", "checksumSha256"];
 const ASSET_KEYS = ["kind", "sourceAssetId", "label", "levels"];
 const LEVEL_KEYS = ["expectedAnnualReturn", "annualVolatility", "explanation"];
 const SYMMETRY_TOL = 1e-9;
@@ -70,6 +70,7 @@ export async function parsePresets(text: string, snapshotId: string, snapshotAss
   if (p.snapshotId !== snapshotId) throw bad(`they belong to a different snapshot (${displayText(String(p.snapshotId), 64)})`);
   if (!isNonEmptyText(p.method, 3000)) throw bad("the method text is missing or unsafe");
   if (!isNonEmptyText(p.disclosure, 1000)) throw bad("the disclosure is missing or unsafe");
+  if (p.basis !== "real") throw bad("the basis must be real (inflation-adjusted)");
   if (typeof p.checksumSha256 !== "string") throw bad("checksum missing");
 
   const rawAssets = p.assets;
@@ -114,6 +115,7 @@ export async function parsePresets(text: string, snapshotId: string, snapshotAss
     snapshotId,
     method: p.method,
     disclosure: p.disclosure,
+    basis: "real",
     assets,
     correlation: p.correlation.map((row) => [...row]),
     checksumSha256: p.checksumSha256,

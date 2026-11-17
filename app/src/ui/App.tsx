@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { href, useRoute, type Route } from "./router";
 import { Icon, Logo, ThemeToggle } from "./components/common";
 import { AppStateProvider } from "./state/AppState";
+import { useAppState } from "./state/AppState";
 import { Landing } from "./pages/Landing";
 import { Wizard } from "./pages/Wizard";
 import { Results } from "./pages/Results";
@@ -54,6 +55,15 @@ function Page({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
+  return (
+    <AppStateProvider>
+      <AppShell route={route} />
+    </AppStateProvider>
+  );
+}
+
+function AppShell({ route }: { route: Route }) {
+  const { run } = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const prevRoute = useRef(route);
@@ -70,7 +80,7 @@ export function App() {
   }, [route]);
 
   return (
-    <AppStateProvider>
+    <>
       <a className="skip-link" href="#main" onClick={(e) => {
         e.preventDefault();
         mainRef.current?.focus();
@@ -95,7 +105,7 @@ export function App() {
           </button>
           <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label="Main">
             <ul id="main-nav-list">
-              {NAV.map((n) => (
+              {NAV.filter((n) => n.route !== "results" || run.request !== null || route === "results").map((n) => (
                 <li key={n.route}>
                   <a href={href(n.route)} aria-current={route === n.route ? "page" : undefined}>
                     {n.label}
@@ -118,6 +128,6 @@ export function App() {
           </p>
         </div>
       </footer>
-    </AppStateProvider>
+    </>
   );
 }

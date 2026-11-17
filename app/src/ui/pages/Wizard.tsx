@@ -207,7 +207,7 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
   const money = (s: string) => formatMoney(parseNumber(s) ?? 0, draft.currency);
   const dataText =
     draft.dataMode === "preset"
-      ? `${LEVEL_TITLES[draft.presetLevel]} range for ${assets.map((a) => a.label.toLowerCase()).join(", ")}, based on long US history`
+      ? `${LEVEL_TITLES[draft.presetLevel]} range, with returns in today's money: ${draft.presets?.method ?? "historical market data"}. ${draft.presets?.disclosure ?? "Based on US history only; other markets differ."}`
       : draft.dataMode === "assumptions"
         ? `Your own numbers for ${assets.map((a) => a.label).join(", ")}`
         : draft.dataMode === "snapshot"
