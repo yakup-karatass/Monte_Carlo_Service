@@ -1,0 +1,98 @@
+[
+  {
+    "snapshotId": "2026-11-17-207ebd",
+    "file": "snapshot-2026-11-17-207ebd.json",
+    "period": {
+      "start": "1953-05",
+      "end": "2023-06"
+    },
+    "assets": [
+      {
+        "id": "us_equity",
+        "label": "US equities (S&P 500 total return, derived)"
+      },
+      {
+        "id": "us_treasury_10y",
+        "label": "US 10-year Treasury (total return, derived from yields)"
+      },
+      {
+        "id": "us_tbill_3m",
+        "label": "US cash (3-month T-bills)"
+      }
+    ],
+    "status": "superseded",
+    "description": "US equities, 10-year Treasuries and T-bills with CPI inflation, monthly 1953-05 to 2023-06. Development snapshot: the equity series is not cleared for commercial redistribution."
+  },
+  {
+    "snapshotId": "2026-11-17-1fbb07",
+    "file": "snapshot-2026-11-17-1fbb07.json",
+    "period": {
+      "start": "1953-05",
+      "end": "2023-06"
+    },
+    "assets": [
+      {
+        "id": "us_equity",
+        "label": "US equities (S&P 500 total return, derived)"
+      },
+      {
+        "id": "us_treasury_10y",
+        "label": "US 10-year Treasury (total return, derived from yields)"
+      },
+      {
+        "id": "us_tbill_3m",
+        "label": "US cash (3-month T-bills)"
+      }
+    ],
+    "status": "superseded",
+    "description": "US equities, 10-year Treasuries and T-bills with CPI inflation, monthly 1953-05 to 2023-06. Development snapshot: the equity series is not cleared for commercial redistribution."
+  },
+  {
+    "snapshotId": "2026-11-17-1df7c2",
+    "file": "snapshot-2026-11-17-1df7c2.json",
+    "period": {
+      "start": "1962-02",
+      "end": "2025-09"
+    },
+    "assets": [
+      {
+        "id": "us_equity",
+        "label": "US equities (total US stock market, month-end total return)"
+      },
+      {
+        "id": "us_treasury_10y",
+        "label": "US 10-year Treasury (total return, derived from month-end yields)"
+      },
+      {
+        "id": "us_tbill_3m",
+        "label": "US cash (3-month T-bills, month-end rate)"
+      }
+    ],
+    "status": "current",
+    "description": "US stock market, 10-year Treasuries and T-bills with CPI inflation, month-end data, monthly 1962-02 to 2025-09. Development snapshot: the equity series (Kenneth R. French Data Library, from CRSP) is not cleared for commercial redistribution."
+  },
+  {
+    "snapshotId": "2026-11-17-221ae6",
+    "file": "snapshot-2026-11-17-221ae6.json",
+    "period": {
+      "start": "1926-07",
+      "end": "2025-09"
+    },
+    "assets": [
+      {
+        "id": "us_equity",
+        "label": "US equities (total US stock market, month-end total return, since 1926)"
+      },
+      {
+        "id": "us_treasury_10y",
+        "label": "US 10-year Treasury (total return from yields; proxy before 1962)"
+      },
+      {
+        "id": "us_tbill_3m",
+        "label": "US cash (1-month T-bill returns, since 1926)"
+      }
+    ],
+    "status": "current",
+    "description": "Long history for historical replay: US stock market, 10-year Treasuries (proxy before 1962) and T-bills with CPI inflation, monthly 1926-07 to 2025-09. Includes the 1929-1932 crash and 1940s inflation. Development snapshot: equity, bond proxy and cash are not cleared for commercial redistribution; bond risk before 1962 is understated."
+  }
+]

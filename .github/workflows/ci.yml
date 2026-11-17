@@ -1,0 +1,124 @@
+# Builds the wasm engine, runs every test suite (including the security suite) and publishes the
+# validation report (ITERATION_2_BACKLOG A6). The report is uploaded as an artifact; copy it into
+# app/public/validation/report.json for a release build.
+#
+# Hardening (SECURITY_REVIEW.md §3): read-only token, every action pinned by full commit SHA,
+# no persisted git credentials, `npm ci --ignore-scripts`, `cargo --locked`, blocking audits.
+# Untrusted input: nothing from `github.event.*` is interpolated into `run:` scripts.
+# Never switch this workflow to `pull_request_target` or `workflow_run`.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      VALIDATION_ENV: GitHub Actions ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Archived engine binaries match SHA256SUMS (SEC-11)
+        run: node scripts/wasm-hashes.mjs check
+
+      - name: Rust toolchain (pinned)
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --component clippy --target wasm32-unknown-unknown
+          rustup default 1.100.0
+
+      - name: wasm-pack and cargo-audit (pinned)
+        run: |
+          cargo install wasm-pack --version 0.15.1 --locked
+          cargo install cargo-audit --version 0.23.0 --locked
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10"
+
+      - name: Python dependencies (pinned in requirements files)
+        run: |
+          python -m venv reference/.venv
+          reference/.venv/bin/python -m pip install -r reference/requirements.txt -r data-pipeline/requirements-dev.txt
+
+      - name: App dependencies
+        working-directory: app
+        run: npm ci --ignore-scripts
+
+      - name: Dependency audits (blocking)
+        run: |
+          (cd app && npm audit --audit-level=high && npm audit signatures)
+          (cd engine && cargo audit)
+
+      - name: Build engine (wasm) and check golden vectors
+        run: bash scripts/build-engine.sh
+
+      - name: Rebuilt engine vs recorded hash (informational)
+        run: |
+          if git diff --quiet -- app/public/engine/SHA256SUMS; then
+            echo "rebuilt engine matches SHA256SUMS"
+          else
+            echo "::warning::rebuilt engine differs from SHA256SUMS (builds on different OSes may differ)"
+            git diff -- app/public/engine/SHA256SUMS
+          fi
+
+      - name: Clippy
+        working-directory: engine
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Security suite (blocking)
+        run: |
+          (cd app && npx vitest run src/security)
+          reference/.venv/bin/python -m pytest -q security/test_pipeline_security.py
+
+      - name: Typecheck and app tests
+        working-directory: app
+        run: |
+          npm run typecheck
+          npx vitest run
+
+      - name: Data pipeline tests
+        working-directory: data-pipeline
+        run: ../reference/.venv/bin/python -m pytest -q
+
+      - name: Report builder tests
+        run: node --test scripts/build-report.test.mjs
+
+      - name: Validation suite and report (cargo, pytest, V8, benchmarks, calibration)
+        run: SKIP_BUILD=1 bash scripts/validate.sh
+
+      - name: Production build (CSP checked on dist/index.html)
+        working-directory: app
+        run: |
+          npm run build
+          npx vitest run src/security/csp.test.ts
+
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: validation-report
+          path: |
+            app/public/validation/report.json
+            validation/out/
+          if-no-files-found: warn

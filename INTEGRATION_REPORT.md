@@ -1,0 +1,126 @@
+# Integration Report: Iteration 1
+
+*Orchestrator, 2026-11-17. I started from a clean state: `app/src/engine-pkg/` and `app/dist/` were deleted and rebuilt. The run was cut short on request: one full pass, then fixes, then one re-run.*
+
+## Verification (real results)
+
+| Command | First pass | After fixes |
+|---|---|---|
+| `cd engine && cargo test --release` | 24 passed (3 + 10 + 11) | 24 passed |
+| `cargo clippy --all-targets` | exit 0, 3 style warnings (`chunks_exact` → `as_chunks`), not fixed | not re-run |
+| `bash engine/build-wasm.sh` (+ `wasm_golden.mjs`) | 2/2 golden PASS, bit-identical; wasm 100k×30y×3: lognormal 2.02 s, bootstrap 1.12 s | 2/2 PASS |
+| data-pipeline `pytest` | 41 passed | 45 passed |
+| reference `pytest` (V11) | 4 passed in 28 s (needs `cargo` on PATH, or 3 errors) | not re-run (engine unchanged) |
+| `npm run typecheck` | 0 errors | 0 errors |
+| `npm test` | 23 files / 196 tests passed | 23 files / 205 tests passed |
+| `npm run build` | OK, CSP present in `dist/index.html` | OK |
+| `node validation/browser/run-check.mjs` (headless Edge, sim layer) | 100k paths in 1,211 ms with 11 workers, first interim at 118 ms, results identical for 1 and 11 workers; snapshot with both models in 2,350 ms | not re-run |
+| Full-app end-to-end in a browser | **not run**: no script for it exists on disk | n/a |
+
+## Findings and fixes
+
+| # | Severity | Where | Issue | Status |
+|---|---|---|---|---|
+| 1 | High | pipeline, contract, sim | The monthly-average smoothing caveat and the development-only license were never shown in the UI; they were only in the `transform` text. | **Fixed:** new contract fields `SnapshotAsset.licenseStatus` and `caveats`. The pipeline emits them, `parseSnapshot` validates them, and `buildSpec` turns the caveats of every held asset into `RunResult.warnings`, which the results page shows. A new snapshot was built, `2026-11-17-1fbb07` (same returns); the old one, `207ebd`, is kept as superseded. |
+| 2 | Medium | `sim/stats.ts` | Quantile intervals used the normal approximation even at small interim N (methodology §5.3 asks for exact binomial ranks). | **Fixed:** exact binomial ranks for N ≤ 20,000. Under antithetic sampling it credits no variance reduction, which is conservative. Tests added, including the n = 20 textbook result (x(6), x(15)). |
+| 3 | Low | contract, sim | No structured bootstrap block length. | **Fixed:** `RunResult.bootstrapBlockLength {months, method}`. |
+| 4 | Low | `sim/buildSpec.ts` | The backend report says lognormal runs on snapshot data warn that they use the geometric-mean inflation rate. No such warning existed. | **Fixed:** warning added. |
+| 5 | Info | contract | `pathsTotal` was ambiguous, and the checksum rule and upload id were not documented. | **Fixed:** documented in `types.ts`. |
+| 6 | Info | `ui/services.ts` | The backend report said the app uses mocks. | Checked: the app uses the real modules. The frontend report is correct. |
+| 7 | Info | worker fetch vs `base: "./"` | Possible wrong URLs if data were fetched from inside a worker. | Checked: no problem. Data is fetched only on the main thread, and workers receive the spec. |
+| 8 | Info | fingerprint (ADR-011) | Must include the data reference. | Checked: it includes the snapshot id (content-hashed), the upload checksum or the assumptions. |
+
+## Left for iteration 2 (not done)
+
+- **Build is not self-contained yet.** Add `build:engine` plus `pretest`/`prebuild`/`pretypecheck` npm scripts, and a root README "How to run". Until then, run `bash engine/build-wasm.sh` before using `app/`.
+- **License status is not displayed yet.** `AssumptionsCard` and the AssetsStep "Sources and licenses" panel should render `licenseStatus` as a badge and list the caveats. Today the caveats reach users only through the results warnings.
+- `AssumptionsCard` should show `bootstrapBlockLength`.
+- `ui/mocks/data.ts` uses asset id `us_gov_10y`; the real snapshot uses `us_treasury_10y`.
+- `ui/__tests__/draft.test.ts` validates against the mock `validateRequest`, not the real `sim/validate`.
+- Reword the CSV warning "…is recommended for the bootstrap" in `data/csv.ts`.
+- Fix the 3 clippy notes.
+- Write a full-app browser end-to-end script.
+- `examplePaths` contains antithetic mirror pairs.
+- Statistics run on the main thread (about 370 ms for the final result).
+
+## Top risks
+
+1. **Bundled data understates risk.** Smoothed monthly averages give equity volatility of about 12% against about 15%, and the lognormal parameters are estimated from that data. The equity series is also not licensed for a commercial release.
+2. **A fresh clone breaks** unless the engine is built first.
+3. **No automated full-app end-to-end test.**
+
+---
+
+# Integration Report: Iteration 2
+
+*Orchestrator, 2026-11-18. Builder results were re-run, not trusted. All work is uncommitted on top of `8f6f871`.*
+
+## Verification (real results, fresh run after all fixes)
+
+| Command | Result |
+|---|---|
+| `cd engine && cargo test --release` (inside `scripts/validate.sh`) | 38 passed, 0 failed (3 + 10 + 11 + 11 + 3) |
+| `cargo clippy --all-targets -- -D warnings` (after `touch src/lib.rs`) | exit 0, no warnings |
+| `bash scripts/build-engine.sh` (inside `validate.sh`) + `wasm_golden.mjs` | golden vectors PASS for all 4 models; wasm 100k×30y×3: lognormal 1.9 s, bootstrap 1.1 s, Student-t 3.1 s |
+| `bash scripts/validate.sh` | exit 0; report **28 passed, 0 failed, 0 skipped**, engine 0.2.0 → `app/public/validation/report.json` |
+| reference `pytest` (V11, all models, via validate.sh) | 11 passed (72 s) |
+| `cd data-pipeline && python -m pytest -q` | 66 passed |
+| `python -m pytest -q security/test_pipeline_security.py` | 46 passed, 0 xfail (was 27 + 2 xfail) |
+| `npm run typecheck` | exit 0 |
+| `npm test` (all vitest) | 32 files passed, 1 skipped; **454 tests passed**, 1 skipped, 0 expected-fail (was 9 `KNOWN GAP`) |
+| `npx vitest run src/security` | 6 files, 130 passed |
+| `npm run build` | OK; `dist/index.html` carries the tightened CSP, `dist/_headers` emitted; dist CSP tests 26/26 |
+| `npm audit --audit-level=high` / `npm audit signatures` | 0 vulnerabilities / signatures verified |
+| `node scripts/wasm-hashes.mjs check` | 2 archived binaries match `SHA256SUMS` (also after the validate.sh rebuild: the build is reproducible locally) |
+| `node --test scripts/build-report.test.mjs` | 2 passed |
+| **`npm run e2e`** (production build, headless Edge, `_headers` applied) | **29/29 checks passed**, exit 0 (details below) |
+| Data rebuild from `raw/` after the SEC-04 change | `1df7c2`, `221ae6`, `1fbb07` byte-identical |
+| GitHub Actions `ci.yml` | **not run**: the repo has no remote. Statically checked by `ci.test.ts`; action SHAs resolved from the official tags |
+| `cargo audit` | **not run locally** (windows-gnu toolchain lacks `dlltool`); runs in CI on Linux |
+
+**End-to-end test** (`app/e2e/run-e2e.mjs`): landing first contentful paint 224 ms and the fan graphic is complete
+right after load; the wizard runs once per model (lognormal, Student-t, bootstrap, replay) on snapshot `1df7c2`
+with 10,000 paths, and each results page shows a headline, the line key and "What am I looking at?" guide, the
+disclaimer, and the model's own assumption (ν = 5; 585 replay windows of 15 years; block length 15.5 months);
+a saved scenario is still listed after a reload; the Validation page shows "28 passed / 0 failed", the V7
+convergence chart, and the calibration table with "67% (band too narrow)" plus the plain-language finding; 0
+console errors, 0 uncaught exceptions, 0 CSP or Trusted Types violations; a deliberate `innerHTML` string and a
+foreign worker URL are blocked (enforcement works); a page on another origin cannot frame the app (with
+`E2E_NO_HEADERS=1` this check fails, as it should).
+
+## Fixes in this pass
+
+See DEVELOPMENT_PLAN.md "Iteration 2 log" for the full list. In short: SEC-01…SEC-11 (SEC-12 accepted), new
+SEC-13 (wasm embedded the builder's home path); contract fields `studentTDegreesOfFreedom` and `replayWindows`
+with the ν display; `pathsTotal` and `modelAgreement` documented; neutral CSV wording; honest calibration
+finding on the Validation page; `validation/out/` gitignored; root README "How to run"; e2e script.
+
+## Security findings status
+
+| ID | Severity | Status |
+|---|---|---|
+| SEC-04 | Medium | Fixed: pinned hashes, HTTPS-first, no downgrade redirects, GitHub raw pinned to a commit |
+| CI hardening | — | Done in `ci.yml` (not yet run on GitHub) |
+| SEC-01 | Low | Fixed in `dist/_headers`; **open until a host is chosen** and the headers are checked live |
+| SEC-02 | Low | Fixed: no `'unsafe-inline'` in `style-src` |
+| SEC-03 | Low | Fixed: `worker-src 'self'` |
+| SEC-05 | Low | Fixed: Trusted Types with a single, narrow `default` policy |
+| SEC-06 | Low | Fixed: 200k path cap + 512 MiB memory budget |
+| SEC-07 / 08 / 09 | Low / Low / Info | Fixed: shape guards, no throws, no wedged queue |
+| SEC-10 | Info | Fixed: https-only URLs |
+| SEC-11 | Info | Fixed: hash manifest + CI check (CODEOWNERS pending a remote) |
+| SEC-12 | Info | Accepted (public source maps) |
+| SEC-13 (new) | Info | Fixed for new builds; `engine-0.1.0.wasm` (committed) still contains the user path, owner to decide |
+
+## Remaining risks
+
+1. **Calibration says the bands are too narrow on the default data:** on the 1962–2025 snapshot only 65–67% of
+   real 10-year outcomes fell inside the 90% band (92–95% on the 1926–2025 snapshot). The bands cover simulation
+   error only. The app now says so, but the CEO review's question of how to present uncertainty stays open.
+2. **CI has never run** (no remote). The first push may surface Linux-only problems (e.g. `cargo install` time,
+   cross-OS wasm hash differences, which are reported as a warning only).
+3. **Security headers depend on the host** (SEC-01): GitHub Pages cannot send them without a CDN.
+4. **Bundled equity data is development-only** (Ken French / CRSP, no open license).
+5. **Data refresh needs a human:** pinned hashes mean every FRED/French update must be reviewed and re-pinned;
+   the French file is HTTP-only.
+6. The `validation/out/` files committed in `8f6f871` are still in the index until the next commit removes them.

@@ -1,0 +1,12 @@
+{
+  // Web Worker entry points: the WebWorker lib (DedicatedWorkerGlobalScope, self.postMessage)
+  // conflicts with the DOM lib, so worker entries are typechecked in their own program.
+  // Files they import (protocol, workerCore, sim/engineSpec, contracts) are checked here too.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": ["vite/client"]
+  },
+  "include": ["src/workers/*.worker.ts"],
+  "exclude": []
+}

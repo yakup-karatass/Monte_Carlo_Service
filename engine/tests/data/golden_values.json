@@ -1,0 +1,46 @@
+{
+  "comment": "V13 golden vectors for tests/data/golden_spec.json (engine 0.2.0; the lognormal and bootstrap values are unchanged since 0.1.0). f64 bit patterns as decimal strings.",
+  "engineVersion": "0.2.0",
+  "cases": [
+    {
+      "model": "lognormal",
+      "portfolio": 1,
+      "batch": 3,
+      "firstTerminalBits": [
+        "4674076620667656042",
+        "4672959604573177853",
+        "4673972275469457494"
+      ]
+    },
+    {
+      "model": "bootstrap",
+      "portfolio": 0,
+      "batch": 2,
+      "firstTerminalBits": [
+        "4672444899778489209",
+        "4672314253459806010",
+        "4672591479339388315"
+      ]
+    },
+    {
+      "model": "studentT",
+      "portfolio": 0,
+      "batch": 1,
+      "firstTerminalBits": [
+        "4672401494057605106",
+        "4676036537956816866",
+        "4670831717482748922"
+      ]
+    },
+    {
+      "model": "replay",
+      "portfolio": 1,
+      "batch": 0,
+      "firstTerminalBits": [
+        "4671995936272889158",
+        "4672005170722272935",
+        "4672015694774618087"
+      ]
+    }
+  ]
+}
