@@ -1,0 +1,40 @@
+[package]
+name = "engine"
+version = "0.2.0"
+edition = "2021"
+publish = false
+description = "Monte Carlo investment-risk simulation engine (native + wasm)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Random-number crates are pinned EXACTLY (ADR-004): rand allows value-breaking
+# changes in minor versions, and the golden vectors (V13) depend on the stream.
+rand = { version = "=0.10.4", default-features = false }
+rand_core = { version = "=0.10.1", default-features = false }
+rand_chacha = { version = "=0.10.0", default-features = false }
+rand_distr = { version = "=0.6.0", default-features = false }
+# Pure-Rust math so exp/ln give identical bits natively and in wasm (golden vectors).
+libm = "=0.2.16"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+# Statistical tests draw millions of paths; optimise them.
+[profile.test]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"

@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-17T15:58:56.364Z",
+  "engineVersion": "0.2.0",
+  "gitCommit": "8f6f871",
+  "environment": "local MINGW64_NT-10.0-26300 x86_64, rustc 1.100.0",
+  "summary": {
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "category": "closed-form",
+      "expected": "W_T = 16977.723737",
+      "id": "V1",
+      "measured": "largest relative error 5.6e-15",
+      "name": "Zero volatility: annuity formula",
+      "status": "pass",
+      "tolerance": "relative error < 1e-12"
+    },
+    {
+      "category": "closed-form",
+      "expected": "W_T = 33940.816466",
+      "id": "V1b",
+      "measured": "largest relative error 1.2e-14",
+      "name": "Zero volatility, two assets rebalanced monthly: weighted return",
+      "status": "pass",
+      "tolerance": "relative error < 1e-12"
+    },
+    {
+      "category": "closed-form",
+      "details": "100000 paths, 20 years, m = 0.005, σ = 0.045 per month",
+      "expected": "mean 4.23338, P(W ≥ median) 0.5, P(W ≥ 2.5) 0.65798",
+      "id": "V2",
+      "measured": "mean 4.23665 (z 0.31), 0.5022 (z 1.41), 0.65781 (z -0.12)",
+      "name": "Lognormal closed forms (mean, median, goal probability), independent paths",
+      "status": "pass",
+      "tolerance": "each within 4 SE"
+    },
+    {
+      "category": "closed-form",
+      "details": "100000 paths, 20 years, m = 0.005, σ = 0.045 per month",
+      "expected": "mean 4.23338, P(W ≥ median) 0.5, P(W ≥ 2.5) 0.65798",
+      "id": "V2b",
+      "measured": "mean 4.24044 (z 1.07), 0.5000 (z 0.00), 0.65631 (z -0.79)",
+      "name": "Lognormal closed forms (mean, median, goal probability), antithetic pairs",
+      "status": "pass",
+      "tolerance": "each within 4 SE"
+    },
+    {
+      "category": "closed-form",
+      "details": "S0 100, K 105, r 0.03, σ 0.2, T 2 y, 200000 antithetic paths, monthly steps",
+      "expected": "11.7497",
+      "id": "V3",
+      "measured": "11.7496 ± 0.0360 (z = -0.00)",
+      "name": "European call (risk-neutral lognormal) = Black–Scholes price",
+      "status": "pass",
+      "tolerance": "within 4 SE"
+    },
+    {
+      "category": "closed-form",
+      "expected": "W_T = 16977.723737",
+      "id": "V4",
+      "measured": "largest relative error 5.6e-15",
+      "name": "Bootstrap on a constant series: annuity formula",
+      "status": "pass",
+      "tolerance": "relative error < 1e-12"
+    },
+    {
+      "category": "statistical",
+      "details": "240-month synthetic history, block length 30.98 (automatic), 20000 paths × 120 months",
+      "expected": "historical mean of each of 2 assets",
+      "id": "V5",
+      "measured": "z = -0.34, -0.54",
+      "name": "Bootstrap: mean of resampled monthly returns = historical mean",
+      "status": "pass",
+      "tolerance": "each asset within 4 SE"
+    },
+    {
+      "category": "statistical",
+      "details": "200000 monthly draws",
+      "expected": "ρ = (0.6, −0.3, 0.1), σ₁ = 0.05",
+      "id": "V6",
+      "measured": "largest |z| for ρ 1.10, z for σ₁ 0.06",
+      "name": "Lognormal: simulated correlation and volatility = target",
+      "status": "pass",
+      "tolerance": "each within 4 SE"
+    },
+    {
+      "category": "statistical",
+      "details": "400000 monthly draws, seed 11",
+      "expected": "Σ = diag(σ)·C·diag(σ), 3 assets",
+      "id": "V6t",
+      "measured": "largest |z| = 1.25 over 6 entries",
+      "name": "Student-t (ν = 5): simulated covariance of monthly log returns = target Σ",
+      "status": "pass",
+      "tolerance": "every entry within 4 SE"
+    },
+    {
+      "category": "convergence",
+      "details": "N = 1,000 … 64,000, 24 seeds each",
+      "expected": "slope −0.5",
+      "id": "V7",
+      "measured": "slope -0.487",
+      "name": "Convergence: error of the mean falls like N^(−1/2)",
+      "status": "pass",
+      "tolerance": "log-log slope in [−0.65, −0.35]"
+    },
+    {
+      "id": "V8",
+      "name": "95% interval coverage of the shipped statistics (wasm engine)",
+      "category": "coverage",
+      "status": "pass",
+      "tolerance": "coverage ≥ 92.2% (mean also ≤ 97.8%): 95% ± 4 binomial SE",
+      "expected": "95%",
+      "measured": "terminalMean 95.0%, median 100.0%, goalProbability 96.3%, lossProbability 96.0%",
+      "details": "1000 seeds × 10,000 antithetic paths, 1 asset, 60 months, m = 0.005, σ = 0.045. Closed-form truths from V2. Median and probabilities may over-cover (conservative intervals)."
+    },
+    {
+      "category": "statistical",
+      "details": "300 seeds × 2,000 paths, 10 years, 60/40, monthly contributions. Decision: antithetic stays on for the parametric models; for metrics with factor ≤ 1 (drawdown) the intervals use the measured within-pair design effect (n_eff < N, app/src/sim/stats.ts), so they are honest, not narrowed.",
+      "expected": "factor > 1 for the mean and a central probability; ≈ 1 for tail quantiles (the pair partner of a 5% tail path is almost never in the same tail: indicator correlation ≈ −p/(1−p)); drawdown may be ≤ 1",
+      "id": "V9",
+      "measured": "terminal mean ×11.65, goal probability ×2.66, 5th percentile ×1.03, median max drawdown ×1.02, 95th pct max drawdown ×0.93",
+      "name": "Antithetic variance reduction per metric",
+      "status": "pass",
+      "tolerance": "terminal mean and goal probability: ln(factor) > 4 SE (0.46)"
+    },
+    {
+      "category": "determinism",
+      "expected": "identical bits for all 4 models × 2 portfolios × 3 worker counts",
+      "id": "V10",
+      "measured": "identical",
+      "name": "Determinism: bit-identical output for 1, 2, 3 and 8 workers in any batch order",
+      "status": "pass",
+      "tolerance": "bit-identical"
+    },
+    {
+      "id": "V11",
+      "name": "Rust vs NumPy, lognormal: goal template",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.15 (balanced: quantile p5)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11b",
+      "name": "Rust vs NumPy, lognormal: compare template (3 portfolios)",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.51 (all-equity: quantile p5)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11c",
+      "name": "Rust vs NumPy, lognormal: withdrawal plan (ruin)",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.83 (balanced: goalProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11d",
+      "name": "Rust vs NumPy, Student-t (ν = 5): goal template",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.63 (balanced: lossProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11e",
+      "name": "Rust vs NumPy, Student-t (ν = 5): compare template",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.65 (all-equity: quantile p75)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11f",
+      "name": "Rust vs NumPy, Student-t (ν = 5): withdrawal plan",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.23 (balanced: goalProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11g",
+      "name": "Rust vs NumPy, stationary bootstrap: goal template",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 2.68 (balanced: quantile p25)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11h",
+      "name": "Rust vs NumPy, stationary bootstrap: compare template",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.75 (cautious: quantile p5)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+    },
+    {
+      "id": "V11i",
+      "name": "Rust vs NumPy, historical replay (deterministic): every window",
+      "category": "cross-implementation",
+      "status": "pass",
+      "tolerance": "relative difference < 1e-9",
+      "expected": "61 windows × 3 portfolios, identical statistics",
+      "measured": "largest relative difference 3.6e-16"
+    },
+    {
+      "category": "statistical",
+      "details": "200000 one-year paths",
+      "expected": "mean 0.07, volatility 0.15",
+      "id": "V12",
+      "measured": "mean 0.07047 (z 1.41), volatility 0.15005 (z 0.21)",
+      "name": "Parameter conversion: simulated annual mean and volatility = entered values",
+      "status": "pass",
+      "tolerance": "each within 4 SE"
+    },
+    {
+      "category": "golden",
+      "details": "tests/data/golden_spec.json, tests/data/golden_values.json",
+      "expected": "4 stored cases (all 4 models)",
+      "id": "V13",
+      "measured": "identical",
+      "name": "Golden vectors (native): fixed seeds reproduce stored output bits",
+      "status": "pass",
+      "tolerance": "bit-identical"
+    },
+    {
+      "id": "V13w",
+      "name": "Golden vectors (wasm): the WebAssembly build reproduces the native output bits",
+      "category": "golden",
+      "status": "pass",
+      "tolerance": "bit-identical",
+      "expected": "4 stored cases (all 4 models), engine 0.2.0",
+      "measured": "identical",
+      "details": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "category": "closed-form",
+      "expected": "71 windows of 60 months, W = W·(1+r_t) + c",
+      "id": "R1",
+      "measured": "largest relative error 0.0e0",
+      "name": "Historical replay reproduces each window's compounded growth",
+      "status": "pass",
+      "tolerance": "relative error < 1e-12"
+    },
+    {
+      "category": "statistical",
+      "expected": "excess kurtosis: t ≈ 6 (theory), lognormal 0",
+      "id": "T1",
+      "measured": "t 4.70, lognormal 0.0142",
+      "name": "Student-t (ν = 5) has fatter tails than the lognormal",
+      "status": "pass",
+      "tolerance": "kurtosis_t > kurtosis_lognormal + 1; lognormal within 4 SE of 0"
+    },
+    {
+      "category": "closed-form",
+      "details": "100000 antithetic paths, 10 years, ν = 5",
+      "expected": "P(W_T ≥ exp(T·m)) = 0.5",
+      "id": "T2",
+      "measured": "0.5000 (z = 0.00)",
+      "name": "Student-t terminal median = exp(T·m)",
+      "status": "pass",
+      "tolerance": "within 4 SE (binomial, N/2 pairs)"
+    }
+  ],
+  "convergence": [
+    {
+      "caseId": "V7",
+      "fittedSlope": -0.48747036104314057,
+      "label": "Lognormal terminal mean: RMSE over 24 seeds vs. path count",
+      "points": [
+        {
+          "absError": 0.015592614057585167,
+          "n": 1000,
+          "standardError": 0.016303660292739077
+        },
+        {
+          "absError": 0.007436304374380327,
+          "n": 4000,
+          "standardError": 0.008151830146369539
+        },
+        {
+          "absError": 0.0035401981532126973,
+          "n": 16000,
+          "standardError": 0.004075915073184769
+        },
+        {
+          "absError": 0.002099298137655489,
+          "n": 64000,
+          "standardError": 0.0020379575365923846
+        }
+      ]
+    }
+  ],
+  "benchmarks": [
+    {
+      "assets": 3,
+      "environment": "native release, single thread, windows x86_64",
+      "ms": 1109.4,
+      "name": "engine 0.2.0 lognormal (native)",
+      "paths": 100000,
+      "years": 30
+    },
+    {
+      "assets": 3,
+      "environment": "native release, single thread, windows x86_64",
+      "ms": 765.7,
+      "name": "engine 0.2.0 bootstrap (native)",
+      "paths": 100000,
+      "years": 30
+    },
+    {
+      "assets": 3,
+      "environment": "native release, single thread, windows x86_64",
+      "ms": 1680.9,
+      "name": "engine 0.2.0 studentT (native)",
+      "paths": 100000,
+      "years": 30
+    },
+    {
+      "assets": 3,
+      "environment": "native release, single thread, windows x86_64",
+      "ms": 0.8,
+      "name": "engine 0.2.0 replay (native)",
+      "paths": 241,
+      "years": 30
+    },
+    {
+      "name": "engine 0.2.0 lognormal (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 1933.6,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.2.0 bootstrap (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 1056.1,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.2.0 studentT (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 3051.8,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.2.0 replay (wasm)",
+      "paths": 241,
+      "years": 30,
+      "assets": 3,
+      "ms": 1.6,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    }
+  ],
+  "calibration": [
+    {
+      "coverage90": 0.6744186046511628,
+      "horizonYears": 10,
+      "model": "lognormal",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 11 of 43 windows.",
+      "windows": 43
+    },
+    {
+      "coverage90": 0.6744186046511628,
+      "horizonYears": 10,
+      "model": "studentT",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 11 of 43 windows.",
+      "windows": 43
+    },
+    {
+      "coverage90": 0.6511627906976745,
+      "horizonYears": 10,
+      "model": "bootstrap",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 12 of 43 windows.",
+      "windows": 43
+    },
+    {
+      "coverage90": 0.9493670886075949,
+      "horizonYears": 10,
+      "model": "lognormal",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 4 of 79 windows.",
+      "windows": 79
+    },
+    {
+      "coverage90": 0.9493670886075949,
+      "horizonYears": 10,
+      "model": "studentT",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 4 of 79 windows.",
+      "windows": 79
+    },
+    {
+      "coverage90": 0.9240506329113924,
+      "horizonYears": 10,
+      "model": "bootstrap",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 6 of 79 windows.",
+      "windows": 79
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+app/src/engine-pkg/
+__pycache__/
+*.pyc
+.venv/
+data-pipeline/raw/
+.DS_Store
+.omc/
+validation/out/
+app/.vitest/
+.vitest/
