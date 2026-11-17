@@ -1,15 +1,15 @@
 {
-  "comment": "V13 golden vectors for tests/data/golden_spec.json (engine 0.2.0; the lognormal and bootstrap values are unchanged since 0.1.0). f64 bit patterns as decimal strings.",
-  "engineVersion": "0.2.0",
+  "comment": "V13 golden vectors for tests/data/golden_spec.json (engine 0.3.0). 0.3.0 turned on parameter uncertainty (meanEstimationMonths = 360) for the lognormal and Student-t sections, so their values changed deliberately; the bootstrap and replay values are unchanged since 0.2.0 (lognormal/bootstrap since 0.1.0 before that). f64 bit patterns as decimal strings.",
+  "engineVersion": "0.3.0",
   "cases": [
     {
       "model": "lognormal",
       "portfolio": 1,
       "batch": 3,
       "firstTerminalBits": [
-        "4674076620667656042",
-        "4672959604573177853",
-        "4673972275469457494"
+        "4674362707238816677",
+        "4672725609285511645",
+        "4673766519043191543"
       ]
     },
     {
@@ -27,9 +27,9 @@
       "portfolio": 0,
       "batch": 1,
       "firstTerminalBits": [
-        "4672401494057605106",
-        "4676036537956816866",
-        "4670831717482748922"
+        "4672075682685018866",
+        "4676277262526735756",
+        "4672238683020701554"
       ]
     },
     {

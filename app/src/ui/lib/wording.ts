@@ -54,6 +54,18 @@ export function rangeText(e: Estimate): string {
   return `between ${formatPct(e.ciLow, d)} and ${formatPct(e.ciHigh, d)}`;
 }
 
+/** Whole percent for headlines, with "<1%" and ">99%" so a rare or near-certain result never rounds to 0% or 100%. */
+export function wholePct(p: number): string {
+  if (p > 0 && p < 0.005) return "<1%";
+  if (p < 1 && p > 0.995) return ">99%";
+  return formatPct(p, 0);
+}
+
+/** The exact figure for the details area (one more decimal than the headline). */
+export function exactPct(p: Estimate): string {
+  return formatPct(p.value, Math.max(1, probDigits(p)));
+}
+
 export interface Headline {
   /** The big figure, e.g. "41%". */
   figure: string;
@@ -66,9 +78,8 @@ export interface Headline {
 }
 
 export function goalHeadline(p: Estimate, goal: number, currency: string, years: number, interim: boolean): Headline {
-  const d = probDigits(p);
   return {
-    figure: formatPct(p.value, d),
+    figure: wholePct(p.value),
     sentence: `of simulated paths reach ${formatMoney(goal, currency)} within ${years} ${years === 1 ? "year" : "years"}, under these assumptions.`,
     interval: `${interim ? "So far, the" : "The"} simulation puts this ${rangeText(p)}.`,
     outOf100: Math.round(p.value * 100),
@@ -76,9 +87,8 @@ export function goalHeadline(p: Estimate, goal: number, currency: string, years:
 }
 
 export function lossHeadline(p: Estimate, contributed: number, currency: string, years: number, interim: boolean): Headline {
-  const d = probDigits(p);
   return {
-    figure: formatPct(p.value, d),
+    figure: wholePct(p.value),
     sentence: `of simulated paths end below the ${formatMoney(contributed, currency)} paid in over ${years} ${years === 1 ? "year" : "years"}, under these assumptions.`,
     interval: `${interim ? "So far, the" : "The"} simulation puts this ${rangeText(p)}.`,
     outOf100: Math.round(p.value * 100),

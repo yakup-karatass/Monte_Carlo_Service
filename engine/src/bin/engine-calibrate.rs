@@ -1,4 +1,4 @@
-//! `engine-calibrate <snapshot.json> [horizonYears] [paths]`: calibration backtest
+//! `engine-calibrate <snapshot.json> [horizonYears] [paths] [--fixed-mean]`: calibration backtest
 //! (methodology §8). For every January start month with at least 10 years of earlier data and a
 //! full horizon after it, the parameters are estimated from the data BEFORE the start (expanding
 //! window), the horizon is simulated, and the realized historical outcome is checked against the
@@ -6,6 +6,10 @@
 //!
 //! Plan: 1 invested at the start, no contributions, no fee, nominal, 60/40 equity/10-year
 //! Treasury rebalanced monthly (equal weights if those assets are missing).
+//!
+//! Parameter uncertainty (methodology §3.6) is on, as in the app: the lognormal and Student-t
+//! paths draw their means from N(m̂, Σ̂/E) with E = the months of data before the start.
+//! `--fixed-mean` turns it off (the pre-0.3.0 behaviour), for before/after comparisons.
 
 use engine::batch::{BatchOutput, Engine};
 use engine::spec::ModelKind;
@@ -43,7 +47,8 @@ fn load(path: &str) -> Result<Snapshot, String> {
 }
 
 /// Monthly log-return means, sample standard deviations and correlations (as app/src/sim/convert.ts).
-fn estimate(returns: &[Vec<f64>]) -> Value {
+/// `mean_estimation_months`: E for parameter uncertainty, or `None` (means taken as exact).
+fn estimate(returns: &[Vec<f64>], mean_estimation_months: Option<f64>) -> Value {
     let n = returns.len() as f64;
     let k = returns[0].len();
     let logs: Vec<Vec<f64>> = returns.iter().map(|row| row.iter().map(|r| libm::log1p(*r)).collect()).collect();
@@ -53,11 +58,11 @@ fn estimate(returns: &[Vec<f64>]) -> Value {
     let corr: Vec<Vec<f64>> = (0..k)
         .map(|i| (0..k).map(|j| if i == j { 1.0 } else { (cov(i, j) / (vol[i] * vol[j])).clamp(-1.0, 1.0) }).collect())
         .collect();
-    json!({ "logMean": mean, "logVol": vol, "correlation": corr, "antithetic": true })
+    json!({ "logMean": mean, "logVol": vol, "correlation": corr, "antithetic": true, "meanEstimationMonths": mean_estimation_months })
 }
 
-fn plan_spec(snapshot: &Snapshot, history: &[Vec<f64>], years: usize, paths: usize) -> Value {
-    let parametric = estimate(history);
+fn plan_spec(snapshot: &Snapshot, history: &[Vec<f64>], years: usize, paths: usize, uncertainty: bool) -> Value {
+    let parametric = estimate(history, uncertainty.then_some(history.len() as f64));
     let mut student_t = parametric.clone();
     student_t["degreesOfFreedom"] = json!(STUDENT_T_DOF);
     json!({
@@ -82,7 +87,7 @@ fn run(engine: &Engine, model: ModelKind) -> Result<BatchOutput, String> {
     Ok(all)
 }
 
-fn calibrate(snapshot: &Snapshot, years: usize, paths: usize) -> Result<Value, String> {
+fn calibrate(snapshot: &Snapshot, years: usize, paths: usize, uncertainty: bool) -> Result<Value, String> {
     let horizon = 12 * years;
     let models = [ModelKind::Lognormal, ModelKind::StudentT, ModelKind::Bootstrap];
     // Per model: [below the band, inside, above].
@@ -92,7 +97,7 @@ fn calibrate(snapshot: &Snapshot, years: usize, paths: usize) -> Result<Value, S
         if !snapshot.months[s].ends_with("-01") {
             continue;
         }
-        let spec = plan_spec(snapshot, &snapshot.returns[..s], years, paths);
+        let spec = plan_spec(snapshot, &snapshot.returns[..s], years, paths, uncertainty);
         let engine = Engine::from_json(&spec.to_string()).map_err(|e| e.join("; "))?;
         let mut future = spec.clone();
         future["historical"]["returns"] = json!(&snapshot.returns[s..s + horizon]);
@@ -109,37 +114,58 @@ fn calibrate(snapshot: &Snapshot, years: usize, paths: usize) -> Result<Value, S
     if windows == 0 {
         return Err("the snapshot is too short for a calibration backtest".into());
     }
+    let parameters = if uncertainty {
+        "Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); \
+         the bootstrap has none."
+    } else {
+        "Means taken as exact (no parameter uncertainty)."
+    };
+    // Kept under the validation page's 600-character limit, with the per-model suffix below.
     let note = format!(
-        "Snapshot {}: {windows} January starts {}..{}, parameters from all earlier months (expanding window, at least \
-         {MIN_ESTIMATION_MONTHS}). 60/40 rebalanced monthly, nominal, lump sum. The {years}-year windows overlap (consecutive \
-         ones share {} years), so they are not independent: roughly {} non-overlapping outcomes. The bands cover simulation \
-         error only, not parameter or model error; see the snapshot's data caveats.",
+        "Snapshot {}: {windows} January starts {}..{}; parameters from all earlier months (expanding window, at least \
+         {MIN_ESTIMATION_MONTHS}). 60/40, monthly rebalancing, nominal, lump sum. {parameters} Overlapping {years}-year \
+         windows: about {} independent outcomes, so one decade moves many windows at once. Model error is not covered.",
         snapshot.id,
         starts[0],
         starts[windows - 1],
-        years - 1,
-        windows.div_ceil(years)
+        effective_windows(windows, years)
     );
     let rows: Vec<Value> = models
         .iter()
         .zip(counts)
         .map(|(model, [below, inside, above])| {
             let note = format!("{note} Realized outcome below the band in {below}, above it in {above} of {windows} windows.");
-            json!({ "model": model.id(), "horizonYears": years, "windows": windows, "coverage90": inside as f64 / windows as f64, "note": note })
+            json!({
+                "model": model.id(),
+                "horizonYears": years,
+                "windows": windows,
+                "coverage90": inside as f64 / windows as f64,
+                "note": note,
+                "snapshotId": snapshot.id,
+                "effectiveWindows": effective_windows(windows, years),
+                "parameterUncertainty": uncertainty && *model != ModelKind::Bootstrap,
+            })
         })
         .collect();
     Ok(Value::Array(rows))
 }
 
+/// Overlapping yearly starts of an H-year horizon: about windows / H independent outcomes.
+fn effective_windows(windows: usize, years: usize) -> usize {
+    windows.div_ceil(years)
+}
+
 fn main() -> std::process::ExitCode {
-    let args: Vec<String> = std::env::args().collect();
+    let all: Vec<String> = std::env::args().collect();
+    let uncertainty = !all.iter().any(|a| a == "--fixed-mean");
+    let args: Vec<&String> = all.iter().filter(|a| !a.starts_with("--")).collect();
     let Some(path) = args.get(1) else {
-        eprintln!("usage: engine-calibrate <snapshot.json> [horizonYears=10] [paths=10000]");
+        eprintln!("usage: engine-calibrate <snapshot.json> [horizonYears=10] [paths=10000] [--fixed-mean]");
         return std::process::ExitCode::from(2);
     };
     let years = args.get(2).and_then(|a| a.parse().ok()).unwrap_or(10);
     let paths = args.get(3).and_then(|a| a.parse().ok()).unwrap_or(10_000);
-    match load(path).and_then(|s| calibrate(&s, years, paths)) {
+    match load(path).and_then(|s| calibrate(&s, years, paths, uncertainty)) {
         Ok(rows) => {
             println!("{}", serde_json::to_string_pretty(&rows).expect("serialisable"));
             std::process::ExitCode::SUCCESS

@@ -88,8 +88,9 @@ pub(crate) fn run_antithetic<M: AntitheticPairs, R: rand_core::Rng>(
     for _ in 0..paths / 2 {
         let (mut a, mut b) = (PathState::new(rules), PathState::new(rules));
         let (mut wa, mut wb) = (rules.plan.initial(), rules.plan.initial());
+        let pair = model.start_pair(rng);
         for t in 1..=months {
-            model.fill_pair(rng, &mut plus, &mut minus);
+            model.next_pair(rng, &pair, &mut plus, &mut minus);
             wa = a.step(rules, t, &plus);
             wb = b.step(rules, t, &minus);
             if t % 12 == 0 {

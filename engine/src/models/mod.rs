@@ -22,6 +22,11 @@ pub trait MonthlyReturns {
 
 /// A parametric model that can draw antithetic pairs (ADR-009): one shock, two mirrored paths.
 pub trait AntitheticPairs {
-    /// Writes the growth factors of the +shock path into `plus` and of the −shock path into `minus`.
-    fn fill_pair<R: Rng + ?Sized>(&self, rng: &mut R, plus: &mut [f64], minus: &mut [f64]);
+    /// Per-pair state (the two paths' mirrored mean draws under parameter uncertainty).
+    type PairState;
+
+    fn start_pair<R: Rng + ?Sized>(&self, rng: &mut R) -> Self::PairState;
+
+    /// Writes one month's growth factors of the +shock path into `plus` and of the −shock path into `minus`.
+    fn next_pair<R: Rng + ?Sized>(&self, rng: &mut R, state: &Self::PairState, plus: &mut [f64], minus: &mut [f64]);
 }

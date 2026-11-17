@@ -8,17 +8,19 @@ import { addAsset, reconcile, removeAsset, setCorrelation } from "./reconcile";
 import type { StepProps } from "./types";
 
 const MODES: Array<{ id: DataMode; title: string; desc: string }> = [
-  { id: "assumptions", title: "Enter my own assumptions", desc: "Expected yearly return and volatility for each asset. Works for any market." },
-  { id: "snapshot", title: "Use bundled historical data", desc: "A versioned data snapshot shipped with the site, with its source and license." },
+  { id: "preset", title: "Simple ranges", desc: "Cautious, middle or hopeful numbers for stocks, bonds and cash, based on long US history. The easiest start." },
+  { id: "assumptions", title: "My own numbers", desc: "Expected yearly return and volatility for each asset. Works for any market." },
+  { id: "snapshot", title: "Real US history", desc: "Monthly returns from a data snapshot shipped with the site, with its source and license." },
   { id: "upload", title: "Upload a CSV of returns", desc: "Your own monthly return history. Read in your browser only, never uploaded." },
 ];
 
+/** The "where do the return numbers come from" choice, inside the wizard's Advanced section. */
 export function AssetsStep(props: StepProps) {
   const { draft, update } = props;
   return (
     <div className="step-body">
       <fieldset className="choice-group">
-        <legend>Where do the return numbers come from?</legend>
+        <legend>Where the return numbers come from</legend>
         <div className="choices">
           {MODES.map((m) => (
             <label className="choice" key={m.id}>
@@ -273,6 +275,15 @@ function SnapshotPicker({ draft, update, errors, show }: StepProps) {
     };
   }, [draft.snapshotId, update]);
 
+  // Pick the default snapshot (the longest history, 1926-2025) when none is chosen yet.
+  useEffect(() => {
+    if (list.state !== "ok" || draft.snapshotId) return;
+    const current = list.value.filter((e) => e.status === "current");
+    const def = current.find((e) => e.isDefault) ?? current[0];
+    if (def)
+      update((d) => (d.snapshotId ? d : reconcile({ ...d, snapshotId: def.snapshotId, snapshotAssets: def.assets, snapshotHasInflation: false })));
+  }, [list, draft.snapshotId, update]);
+
   if (list.state === "loading") return <p className="muted" role="status">Loading the list of data snapshots…</p>;
   if (list.state === "error")
     return (
@@ -309,6 +320,7 @@ function SnapshotPicker({ draft, update, errors, show }: StepProps) {
               <span>
                 <strong>
                   {e.period.start} to {e.period.end}
+                  {e.isDefault && <span className="tag">Default</span>}
                 </strong>
                 <span className="desc">{e.assets.map((a) => a.label).join(", ")}</span>
                 <span className="desc">{e.description}</span>

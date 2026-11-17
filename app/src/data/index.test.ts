@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { SnapshotManifestEntry } from "../contracts/types";
 import { createDataApi } from "./index";
-import { verifySnapshotChecksum } from "./snapshots";
+import { defaultSnapshot, verifySnapshotChecksum } from "./snapshots";
 
 // The real files written by data-pipeline/build.py: a cross-language checksum test.
 import manifestText from "../../public/data/manifest.json?raw";
@@ -36,11 +36,19 @@ function server(files: Record<string, string>) {
 const realFiles = () => ({ "manifest.json": manifestText, [current.file]: fileText(current.file) });
 
 describe("bundled snapshot files", () => {
-  it("manifest has one current default snapshot and at most one current long-history snapshot", () => {
+  it("manifest has one current month-end snapshot and at most one current long-history snapshot", () => {
     const cur = manifest.filter((e) => e.status === "current");
     expect(cur.filter((e) => !/^Long history/.test(e.description))).toHaveLength(1);
     expect(cur.filter((e) => /^Long history/.test(e.description)).length).toBeLessThanOrEqual(1);
     expect(cur[0]).toBe(current);
+  });
+
+  it("the default snapshot the UI starts with is the long history (iteration 3, D7)", () => {
+    const flagged = manifest.filter((e) => (e as { isDefault?: boolean }).isDefault);
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]!.status).toBe("current");
+    expect(flagged[0]!.description).toMatch(/^Long history/);
+    expect(defaultSnapshot(manifest)).toBe(flagged[0]);
   });
 
   it("the pipeline's checksum verifies in the browser implementation", async () => {

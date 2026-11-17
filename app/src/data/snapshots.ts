@@ -19,6 +19,7 @@ const CHECKSUM_RE = /"checksumSha256":"([0-9a-f]{64})"/g;
  * Snapshot files are pure ASCII, so the decoded text re-encodes to the same bytes.
  */
 export async function verifySnapshotChecksum(text: string): Promise<boolean> {
+  // Also used for presets files (same rule, data-pipeline/mcdata/presets.py).
   const found = [...text.matchAll(CHECKSUM_RE)];
   if (found.length !== 1) return false;
   const stated = found[0]![1]!;
@@ -40,12 +41,12 @@ const FILE_RE = /^snapshot-[A-Za-z0-9._-]{1,64}\.json$/;
 const isNumArray = (x: unknown, n: number) =>
   Array.isArray(x) && x.length === n && x.every((v) => typeof v === "number" && Number.isFinite(v));
 /** Plain text without control/bidi/zero-width characters, within a length limit. */
-const isText = (x: unknown, max = MAX_TEXT): x is string =>
+export const isText = (x: unknown, max = MAX_TEXT): x is string =>
   typeof x === "string" && x.length <= max && stripUnsafeChars(x) === x.normalize("NFC");
 /** Ids become object keys (PortfolioSpec.weights), so Object.prototype member names are refused. */
 export const isAssetId = (x: unknown): x is string =>
   typeof x === "string" && ASSET_ID_RE.test(x) && !(x in Object.prototype);
-const isLabel = (x: unknown): x is string => typeof x === "string" && x.length <= 200 && isSafeLabel(x);
+export const isLabel = (x: unknown): x is string => typeof x === "string" && x.length <= 200 && isSafeLabel(x);
 const isPeriod = (p: unknown): p is { start: string; end: string } =>
   isPlainObject(p) &&
   hasOnlyKeys(p, ["start", "end"]) &&
@@ -56,9 +57,23 @@ const isPeriod = (p: unknown): p is { start: string; end: string } =>
   p.start <= p.end;
 
 const MANIFEST_KEYS = ["snapshotId", "file", "period", "assets", "status", "description"] as const;
+/** Optional manifest fields added in iteration 3 (proposed for SnapshotManifestEntry in the contract). */
+const OPTIONAL_MANIFEST_KEYS = ["isDefault", "presetsFile"] as const;
+
+/**
+ * Manifest entry with the iteration-3 fields: `isDefault` (D7: the snapshot the UI starts with; at most one,
+ * and only a current one) and `presetsFile` (D8: `presets-<snapshotId>.json`, the beginner presets derived from it).
+ */
+export type ManifestEntry = SnapshotManifestEntry & { isDefault?: boolean; presetsFile?: string };
+
+/** The snapshot the UI should pick by default: the entry flagged `isDefault`, else the first current one. */
+export function defaultSnapshot(entries: readonly SnapshotManifestEntry[]): ManifestEntry | undefined {
+  const list = entries as readonly ManifestEntry[];
+  return list.find((e) => e.isDefault === true) ?? list.find((e) => e.status === "current");
+}
 
 /** Strict shape check of data/manifest.json (contract SnapshotManifestEntry[]); throws a readable Error. */
-export function parseManifest(text: string): SnapshotManifestEntry[] {
+export function parseManifest(text: string): ManifestEntry[] {
   const bad = (why: string) => new Error(`The data manifest (data/manifest.json) ${why}.`);
   if (text.length > MAX_FILE_CHARS) throw bad("is too large");
   let raw: unknown;
@@ -74,8 +89,9 @@ export function parseManifest(text: string): SnapshotManifestEntry[] {
   }
   if (!Array.isArray(raw) || raw.length > 1000) throw bad("is not a list of snapshots");
   const ids = new Set<string>();
+  let defaults = 0;
   for (const e of raw) {
-    if (!isPlainObject(e) || !hasOnlyKeys(e, MANIFEST_KEYS) || !MANIFEST_KEYS.every((k) => k in e)) {
+    if (!isPlainObject(e) || !hasOnlyKeys(e, [...MANIFEST_KEYS, ...OPTIONAL_MANIFEST_KEYS]) || !MANIFEST_KEYS.every((k) => k in e)) {
       throw bad("has an invalid entry");
     }
     if (typeof e.snapshotId !== "string" || !SNAPSHOT_ID_RE.test(e.snapshotId)) throw bad("has an invalid snapshot id");
@@ -87,6 +103,14 @@ export function parseManifest(text: string): SnapshotManifestEntry[] {
     if (!isPeriod(e.period)) throw bad(`has an invalid period for ${e.snapshotId}`);
     if (e.status !== "current" && e.status !== "superseded") throw bad(`has an invalid status for ${e.snapshotId}`);
     if (!isText(e.description)) throw bad(`has an invalid description for ${e.snapshotId}`);
+    if (e.isDefault !== undefined) {
+      if (typeof e.isDefault !== "boolean") throw bad(`has an invalid default flag for ${e.snapshotId}`);
+      if (e.isDefault && e.status !== "current") throw bad(`marks the superseded snapshot ${e.snapshotId} as default`);
+      if (e.isDefault && ++defaults > 1) throw bad("marks more than one snapshot as default");
+    }
+    if (e.presetsFile !== undefined && e.presetsFile !== `presets-${e.snapshotId}.json`) {
+      throw bad(`lists an unexpected presets file for ${e.snapshotId}: ${displayText(String(e.presetsFile))}`);
+    }
     const assets = e.assets;
     if (!Array.isArray(assets) || assets.length === 0 || assets.length > MAX_ASSETS) {
       throw bad(`has invalid assets for ${e.snapshotId}`);
@@ -99,7 +123,7 @@ export function parseManifest(text: string): SnapshotManifestEntry[] {
       assetIds.add(a.id);
     }
   }
-  return raw as SnapshotManifestEntry[];
+  return raw as ManifestEntry[];
 }
 
 const LICENSE_KEYS = ["name", "url", "retrieved", "license", "licenseUrl", "attribution"];

@@ -22,7 +22,8 @@ export function normaliseWeights(p: PortfolioDraft, assets: SourceAsset[]): Port
   return { ...p, weights };
 }
 
-export function PortfoliosStep({ draft, update, errors, show }: StepProps) {
+/** `from` = 1 skips the first portfolio (edited by the beginner mix editor) and offers more mixes to compare. */
+export function PortfoliosStep({ draft, update, errors, show, from = 0 }: StepProps & { from?: number }) {
   const assets = activeAssets(draft);
   const err = (k: string) => (show ? errors[k] : undefined);
   const series = ["var(--s1)", "var(--s2)", "var(--s3)"];
@@ -51,6 +52,7 @@ export function PortfoliosStep({ draft, update, errors, show }: StepProps) {
   return (
     <div className="step-body">
       {draft.portfolios.map((p, i) => {
+        if (i < from) return null;
         const sum = weightSum(p, assets);
         const ok = weightsValid(p, assets);
         return (
@@ -124,9 +126,9 @@ export function PortfoliosStep({ draft, update, errors, show }: StepProps) {
       })}
       <div className="btn-row">
         <button type="button" className="btn btn-secondary" onClick={addPortfolio} disabled={draft.portfolios.length >= MAX_PORTFOLIOS}>
-          <Icon name="plus" /> Add a portfolio
+          <Icon name="plus" /> {from > 0 ? "Add a mix to compare" : "Add a portfolio"}
         </button>
-        <span className="small muted">Up to {MAX_PORTFOLIOS} portfolios.</span>
+        <span className="small muted">Up to {MAX_PORTFOLIOS} {from > 0 ? "mixes, shown side by side in the results" : "portfolios"}.</span>
       </div>
     </div>
   );

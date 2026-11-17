@@ -93,6 +93,8 @@
       }
     ],
     "status": "current",
-    "description": "Long history for historical replay: US stock market, 10-year Treasuries (proxy before 1962) and T-bills with CPI inflation, monthly 1926-07 to 2025-09. Includes the 1929-1932 crash and 1940s inflation. Development snapshot: equity, bond proxy and cash are not cleared for commercial redistribution; bond risk before 1962 is understated."
+    "description": "Long history for historical replay: US stock market, 10-year Treasuries (proxy before 1962) and T-bills with CPI inflation, monthly 1926-07 to 2025-09. Includes the 1929-1932 crash and 1940s inflation. Development snapshot: equity, bond proxy and cash are not cleared for commercial redistribution; bond risk before 1962 is understated.",
+    "isDefault": true,
+    "presetsFile": "presets-2026-11-17-221ae6.json"
   }
 ]

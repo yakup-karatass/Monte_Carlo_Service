@@ -132,7 +132,7 @@ fn v2_lognormal_closed_forms_antithetic_pairs() {
 #[test]
 fn v6_simulated_correlation_matches_target() {
     let corr = vec![vec![1.0, 0.6, -0.3], vec![0.6, 1.0, 0.1], vec![-0.3, 0.1, 1.0]];
-    let model = LognormalModel::new(&[0.004, 0.002, 0.001], &[0.05, 0.02, 0.03], &corr, 0.0).unwrap();
+    let model = LognormalModel::new(&[0.004, 0.002, 0.001], &[0.05, 0.02, 0.03], &corr, 0.0, None).unwrap();
     let mut rng = rng_for(BatchKey { master_seed: 7, model_index: 0, portfolio_index: 0, batch_index: 0 });
     let n = 200_000;
     let mut xs: Vec<Vec<f64>> = (0..3).map(|_| Vec::with_capacity(n)).collect();

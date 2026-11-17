@@ -138,6 +138,8 @@ export interface RunResult {
     createdAt: string; // ISO
     elapsedMs: number;
     workers: number;
+    /** Iteration 3 (CORE-3): true when mean returns are re-drawn per path from their estimation error. */
+    parameterUncertainty?: boolean;
   };
 }
 
@@ -149,6 +151,38 @@ export interface SimulationApi {
   engineVersion(): Promise<string>;
   /** Returns human-readable validation errors; empty array = valid. */
   validate(request: RunRequest): string[];
+  /**
+   * Iteration 3 (DEF-1 levers): re-runs `base` with each lever moved down and up, at `pathCount` (default 10_000) paths.
+   * Reuses run(); each call has a runId so stale results are dropped; aborting `signal` cancels all lever runs.
+   * onUpdate receives the growing list as levers finish (status per lever, never silently missing).
+   */
+  runLevers(base: RunRequest, levers: LeverSpec[], onUpdate: (results: LeverResult[]) => void, signal?: AbortSignal, pathCount?: number): Promise<LeverResult[]>;
+}
+
+/* ---------- Levers: "What changes the answer" (iteration 3) ---------- */
+
+export type LeverId = "monthlyContribution" | "horizonYears" | "goalAmount" | "initialAmount";
+
+export interface LeverSpec {
+  id: LeverId;
+  /** Absolute change applied down (−) and up (+), e.g. 100 (currency/month) or 3 (years). */
+  step: number;
+}
+
+export interface LeverResult {
+  runId: string;
+  lever: LeverId;
+  direction: "down" | "up";
+  /** The changed input value actually used. */
+  value: number;
+  status: "pending" | "done" | "failed" | "skipped";
+  /** Headline metric for the primary portfolio/model: goal probability if a goal exists, else median terminal wealth. */
+  metric?: "goalProbability" | "terminalMedian";
+  result?: Estimate;
+  /** Base value of the same metric, for "from X to Y" wording. */
+  baseline?: Estimate;
+  /** Readable reason when failed/skipped (e.g. "contribution cannot go below 0"). */
+  reason?: string;
 }
 
 /* ---------- Data API (database implements in app/src/data/index.ts) ---------- */
@@ -196,6 +230,10 @@ export interface Snapshot {
 }
 
 export interface SnapshotManifestEntry {
+  /** Iteration 3: at most one current entry is the UI default (now the 1926–2025 snapshot). */
+  isDefault?: boolean;
+  /** Iteration 3: beginner presets file derived from this snapshot, must equal `presets-<snapshotId>.json`. */
+  presetsFile?: string;
   snapshotId: string;
   file: string; // path relative to /data/
   period: { start: string; end: string };
@@ -217,6 +255,40 @@ export interface DataApi {
   parseReturnsCsv(file: File | string, fileName?: string): Promise<{ dataset: UploadedDataset; warnings: string[] }>;
   /** Uploaded datasets are kept in memory for the session only. */
   getUploadedDataset(checksumSha256: string): UploadedDataset | undefined;
+  /** Iteration 3 (DEF-2, D8): beginner presets derived from a bundled snapshot. */
+  loadPresets(): Promise<PresetSet>;
+}
+
+/* ---------- Beginner presets (iteration 3, D8) ---------- */
+// File: app/public/data/presets-<snapshotId>.json, listed in manifest via PresetSet.snapshotId.
+
+export type PresetLevel = "cautious" | "middle" | "hopeful";
+export type PresetAssetKind = "stocks" | "bonds" | "cash";
+
+export interface PresetSet {
+  schemaVersion: 1;
+  /** Snapshot the numbers were derived from (reproducible). */
+  snapshotId: string;
+  /** Plain-language method, shown in the UI and methodology, e.g. "low/typical/high 20-year periods of US history 1926–2025". */
+  method: string;
+  /** Mandatory disclosure, e.g. "Based on US history only; other markets differ." */
+  disclosure: string;
+  /**
+   * Owner decision 2026-11-18: presets are REAL (inflation-adjusted) returns, cautious/middle/hopeful = 10th/50th/90th
+   * percentile of 20-year periods. A RunRequest built from presets must set inflationAdjusted: true and inflationAnnual: 0
+   * (the returns are already in today's money) — never deflate them twice.
+   */
+  basis: "real";
+  assets: Array<{
+    kind: PresetAssetKind;
+    /** Snapshot asset id the numbers come from, e.g. "us_equity". */
+    sourceAssetId: string;
+    label: string;
+    levels: Record<PresetLevel, { expectedAnnualReturn: number; annualVolatility: number; explanation: string }>;
+  }>;
+  /** Correlation matrix between the asset kinds above (same order), from the same snapshot. */
+  correlation: number[][];
+  checksumSha256: string;
 }
 
 export interface SavedScenario {

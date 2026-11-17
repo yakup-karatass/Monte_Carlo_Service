@@ -1,11 +1,12 @@
 // The wizard edits a WizardDraft (strings, as typed). toRunRequest turns a valid draft into the
 // contract's RunRequest. Validation is split into blocking errors and plausibility warnings.
 
-import type { AssetId, ModelId, RunRequest, TemplateId } from "../../contracts/types";
+import type { AssetId, ModelId, PresetLevel, PresetSet, RunRequest, TemplateId } from "../../contracts/types";
 import { parseNumber } from "../lib/format";
 import { cholesky } from "../lib/stats";
 
-export type DataMode = "assumptions" | "snapshot" | "upload";
+/** "preset" = the beginner path: cautious/middle/hopeful ranges (iteration 3, D5/D8), sent as a normal assumptions DataSource. */
+export type DataMode = "preset" | "assumptions" | "snapshot" | "upload";
 
 export interface AssetDraft {
   id: AssetId;
@@ -59,18 +60,38 @@ export interface WizardDraft {
   inflationPct: string;
   rebalancing: "none" | "monthly" | "yearly";
   models: ModelId[];
+  /** Beginner default: the models follow the data source (autoModels) instead of the user's ticks. */
+  modelsAuto: boolean;
+  /** Beginner path: which of the three ranges to use. */
+  presetLevel: PresetLevel;
+  /** Loaded beginner ranges (data.loadPresets()); null until loaded. */
+  presets: PresetSet | null;
   pathCount: number;
   seed: string;
 }
 
 export const STEPS = [
   { id: "plan", title: "Your plan" },
-  { id: "assets", title: "Assets" },
-  { id: "portfolios", title: "Portfolios" },
-  { id: "options", title: "Options" },
+  { id: "invest", title: "What you invest in" },
   { id: "review", title: "Review and run" },
 ] as const;
 export type StepId = (typeof STEPS)[number]["id"];
+/** Error groups: the three wizard steps plus the parts of the "Advanced" section. */
+export type ErrorGroup = StepId | "assets" | "portfolios" | "options";
+
+/** Asset ids used by the beginner ranges (PresetSet asset kinds). */
+export const PRESET_ASSETS: SourceAsset[] = [
+  { id: "stocks", label: "Stocks" },
+  { id: "bonds", label: "Bonds" },
+  { id: "cash", label: "Cash" },
+];
+/** Marks assumption rows that came from the beginner ranges (shown on the results page). */
+export const PRESET_SOURCE_PREFIX = "RiskLens range";
+
+/** Models picked for beginners: lognormal and Student-t, plus the bootstrap when real history is used. */
+export function autoModels(mode: DataMode): ModelId[] {
+  return mode === "snapshot" || mode === "upload" ? ["lognormal", "studentT", "bootstrap"] : ["lognormal", "studentT"];
+}
 
 export const MAX_PORTFOLIOS = 3;
 export const MAX_ASSETS = 8;
@@ -118,13 +139,29 @@ export function defaultDraft(template: TemplateId = "goal"): WizardDraft {
     inflationPct: "2",
     rebalancing: "yearly",
     models: ["lognormal"],
+    modelsAuto: false,
+    presetLevel: "middle",
+    presets: null,
     pathCount: 100_000,
     seed: "",
   };
 }
 
+/** The beginner starting point: simple ranges, one mix, models chosen automatically. */
+export function beginnerDraft(): WizardDraft {
+  return {
+    ...defaultDraft("goal"),
+    dataMode: "preset",
+    modelsAuto: true,
+    models: autoModels("preset"),
+    portfolios: [{ id: "p1", label: "Your mix", weights: { stocks: "60", bonds: "40", cash: "0" } }],
+  };
+}
+
 /** Assets the portfolios can hold, given the current data mode. */
 export function activeAssets(d: WizardDraft): SourceAsset[] {
+  if (d.dataMode === "preset")
+    return d.presets ? d.presets.assets.map((a) => ({ id: a.kind, label: a.label })) : PRESET_ASSETS;
   if (d.dataMode === "assumptions") return d.assets.map((a) => ({ id: a.id, label: a.label || a.id }));
   if (d.dataMode === "snapshot") return d.snapshotAssets;
   return d.upload?.assets ?? [];
@@ -138,7 +175,7 @@ export function sourceHasInflation(d: WizardDraft): boolean {
 
 /** The historical models (bootstrap, replay) need a snapshot or an upload. */
 export function historicalAvailable(d: WizardDraft): boolean {
-  return d.dataMode !== "assumptions";
+  return d.dataMode === "snapshot" || d.dataMode === "upload";
 }
 /** @deprecated use historicalAvailable */
 export const bootstrapAvailable = historicalAvailable;
@@ -161,8 +198,10 @@ function num(s: string): number | null {
 }
 
 /** Blocking errors for one step, keyed by field id. */
-export function stepErrors(d: WizardDraft, step: StepId): Issues {
+export function stepErrors(d: WizardDraft, group: ErrorGroup): Issues {
   const e: Issues = {};
+  const step = group;
+  const inv = group === "invest" || group === "review";
   if (step === "plan" || step === "review") {
     if (!/^[A-Z]{3}$/.test(d.currency)) e.currency = "Choose a currency.";
     const init = num(d.initialAmount);
@@ -172,17 +211,16 @@ export function stepErrors(d: WizardDraft, step: StepId): Issues {
     if (monthly === null) e.monthlyContribution = "Enter a monthly amount, or 0.";
     if (init === 0 && monthly !== null && monthly <= 0)
       e.monthlyContribution = "With nothing to start with, the plan needs a positive monthly contribution.";
-    const growth = num(d.contributionGrowthPct.trim() === "" ? "0" : d.contributionGrowthPct);
-    if (growth === null || growth < -50 || growth > 100)
-      e.contributionGrowthPct = "Use a yearly change between -50% and 100%, or 0 for a fixed amount.";
     const h = num(d.horizonYears);
     if (h === null || !Number.isInteger(h) || h < 1 || h > 50) e.horizonYears = "Enter a whole number of years from 1 to 50.";
     const goal = num(d.goalAmount);
     if (d.template === "goal" && (goal === null || goal <= 0)) e.goalAmount = "Enter the amount you want to reach.";
     else if (d.goalAmount.trim() !== "" && (goal === null || goal <= 0)) e.goalAmount = "Enter a positive amount, or leave it empty.";
   }
-  if (step === "assets" || step === "review") {
-    if (d.dataMode === "assumptions") {
+  if (step === "assets" || inv) {
+    if (d.dataMode === "preset") {
+      if (!d.presets) e.presets = "The ranges have not loaded yet. Try again, or enter your own numbers under Advanced.";
+    } else if (d.dataMode === "assumptions") {
       if (d.assets.length === 0) e.assets = "Add at least one asset.";
       const ids = new Set<string>();
       d.assets.forEach((a, i) => {
@@ -205,7 +243,7 @@ export function stepErrors(d: WizardDraft, step: StepId): Issues {
       e.upload = "Upload a CSV file of monthly returns.";
     }
   }
-  if (step === "portfolios" || step === "review") {
+  if (step === "portfolios" || inv) {
     const assets = activeAssets(d);
     if (d.portfolios.length === 0) e.portfolios = "Add at least one portfolio.";
     const labels = new Set<string>();
@@ -222,16 +260,19 @@ export function stepErrors(d: WizardDraft, step: StepId): Issues {
       }
     });
   }
-  if (step === "options" || step === "review") {
+  if (step === "options" || inv) {
+    const growth = num(d.contributionGrowthPct.trim() === "" ? "0" : d.contributionGrowthPct);
+    if (growth === null || growth < -50 || growth > 100)
+      e.contributionGrowthPct = "Use a yearly change between -50% and 100%, or 0 for a fixed amount.";
     const fee = num(d.annualFeePct);
     if (fee === null || fee < 0 || fee > 5) e.annualFeePct = "Use a yearly fee between 0% and 5%.";
-    if (d.inflationAdjusted && !sourceHasInflation(d)) {
+    if (d.inflationAdjusted && !sourceHasInflation(d) && d.dataMode !== "preset") {
       const inf = num(d.inflationPct);
       if (inf === null || inf < -5 || inf > 20) e.inflationPct = "Use a yearly inflation rate between -5% and 20%.";
     }
     if (d.models.length === 0) e.models = "Choose at least one model.";
     if (d.models.some((m) => HISTORICAL_MODEL_IDS.includes(m)) && !historicalAvailable(d))
-      e.models = "The historical bootstrap and the historical replay need historical data. Choose a snapshot or upload a CSV in the Assets step.";
+      e.models = "The historical bootstrap and the historical replay need historical data. Choose real US history or upload a CSV under Advanced.";
     if (d.seed.trim() !== "" && !/^\d{1,20}$/.test(d.seed.trim())) e.seed = "A seed is a whole number (digits only), or leave it empty.";
   }
   return e;
@@ -242,9 +283,11 @@ function formatSum(n: number): string {
 }
 
 /** Plausibility warnings (non-blocking), keyed by field id. */
-export function stepWarnings(d: WizardDraft, step: StepId): Issues {
+export function stepWarnings(d: WizardDraft, group: ErrorGroup): Issues {
   const w: Issues = {};
-  if (step === "assets" || step === "review") {
+  const step = group;
+  const inv = group === "invest" || group === "review";
+  if (step === "assets" || inv) {
     if (d.dataMode === "assumptions") {
       d.assets.forEach((a, i) => {
         const r = num(a.expectedReturnPct);
@@ -266,6 +309,8 @@ export function stepWarnings(d: WizardDraft, step: StepId): Issues {
     const h = num(d.horizonYears) ?? 0;
     if (goal !== null && goal > 0 && goal <= init + Math.max(monthly, 0) * 12 * h)
       w.goalAmount = "The goal is no more than what you put in. Most paths may reach it even with low returns.";
+  }
+  if (step === "options" || inv) {
     const growth = num(d.contributionGrowthPct);
     if (growth !== null && growth > 10)
       w.contributionGrowthPct = "Above 10% a year, the monthly amount doubles in under 8 years. Check that this is what you mean.";
@@ -308,7 +353,9 @@ export function toRunRequest(d: WizardDraft): RunRequest {
   const goal = parseNumber(d.goalAmount);
   const growth = parseNumber(d.contributionGrowthPct) ?? 0;
   const data: RunRequest["data"] =
-    d.dataMode === "assumptions"
+    d.dataMode === "preset"
+      ? presetDataSource(d.presets!, d.presetLevel)
+      : d.dataMode === "assumptions"
       ? {
           kind: "assumptions",
           assets: d.assets.map((a) => ({
@@ -332,6 +379,9 @@ export function toRunRequest(d: WizardDraft): RunRequest {
     return { id: p.id, label: p.label.trim(), weights };
   });
   const usesFixedInflation = d.inflationAdjusted && !sourceHasInflation(d);
+  // The simple ranges are already after inflation (PresetSet.basis "real"): results in today's
+  // money, and no second deflation (inflationAnnual 0).
+  const preset = d.dataMode === "preset";
   return {
     template: d.template,
     currency: d.currency,
@@ -340,8 +390,8 @@ export function toRunRequest(d: WizardDraft): RunRequest {
     monthlyContribution: parseNumber(d.monthlyContribution) ?? 0,
     ...(growth !== 0 ? { contributionGrowth: growth / 100 } : {}),
     ...(goal !== null && goal > 0 ? { goalAmount: goal } : {}),
-    inflationAdjusted: d.inflationAdjusted,
-    ...(usesFixedInflation ? { inflationAnnual: pct(d.inflationPct) } : {}),
+    inflationAdjusted: preset ? true : d.inflationAdjusted,
+    ...(preset ? { inflationAnnual: 0 } : usesFixedInflation ? { inflationAnnual: pct(d.inflationPct) } : {}),
     annualFee: pct(d.annualFeePct),
     rebalancing: d.rebalancing,
     portfolios,
@@ -354,6 +404,21 @@ export function toRunRequest(d: WizardDraft): RunRequest {
 
 function pctString(x: number): string {
   return String(Math.round(x * 100 * 10000) / 10000);
+}
+
+/** Beginner ranges -> a normal assumptions DataSource (no new data type, ITERATION_3_PLAN). */
+export function presetDataSource(p: PresetSet, level: PresetLevel): Extract<RunRequest["data"], { kind: "assumptions" }> {
+  return {
+    kind: "assumptions",
+    assets: p.assets.map((a) => ({
+      id: a.kind,
+      label: a.label,
+      expectedAnnualReturn: a.levels[level].expectedAnnualReturn,
+      annualVolatility: a.levels[level].annualVolatility,
+      source: `${PRESET_SOURCE_PREFIX}: ${level}, derived from data snapshot ${p.snapshotId}`,
+    })),
+    correlation: p.correlation.map((row) => [...row]),
+  };
 }
 
 /** Rebuilds a draft from a saved request (snapshot/upload asset lists are filled in by the caller). */

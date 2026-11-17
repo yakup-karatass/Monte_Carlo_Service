@@ -7,6 +7,7 @@
 import type {
   DataSource,
   Estimate,
+  LeverResult,
   MetricSet,
   ModelId,
   PortfolioSpec,
@@ -17,6 +18,7 @@ import type {
 } from "../../contracts/types";
 import { arithmeticToMonthlyLog, binValues, cholesky, quantileSorted, wilson } from "../lib/stats";
 import { mulberry32, normalSource } from "../lib/rng";
+import { LEVER_PATHS, leverMetricOf, leverSkipReason, leverValue, withLever } from "../lib/levers";
 
 export const MOCK_ENGINE_VERSION = "mock-0.0.0";
 const ROUNDS = 10;
@@ -250,6 +252,7 @@ export function validateRequest(r: RunRequest): string[] {
 }
 
 const MOCK_REPLAY_WINDOWS = 360;
+let leverRuns = 0;
 
 export function createMockSimulation(options: MockOptions = {}): SimulationApi {
   const roundDelayMs = options.roundDelayMs ?? 180;
@@ -350,6 +353,43 @@ export function createMockSimulation(options: MockOptions = {}): SimulationApi {
         await new Promise((res) => setTimeout(res, roundDelayMs));
       }
       return snapshot(ROUNDS, "final");
+    },
+    async runLevers(base, levers, onUpdate, signal, pathCount = LEVER_PATHS) {
+      // Same seed for every lever run (common random numbers), so differences come from the lever.
+      const runId = `mock-levers-${++leverRuns}`;
+      const fast = createMockSimulation({ roundDelayMs: 0 });
+      const hasGoal = base.goalAmount !== undefined;
+      const metric: LeverResult["metric"] = hasGoal ? "goalProbability" : "terminalMedian";
+      const baseReq: RunRequest = { ...base, pathCount, seed: base.seed ?? "20261117" };
+      const results: LeverResult[] = [];
+      for (const spec of levers) {
+        for (const direction of ["down", "up"] as const) {
+          const value = leverValue(base, spec, direction);
+          const reason = leverSkipReason(base, spec.id, value);
+          results.push({ runId, lever: spec.id, direction, value, status: reason ? "skipped" : "pending", ...(reason ? { reason } : {}) });
+        }
+      }
+      onUpdate(results.map((r) => ({ ...r })));
+      const pick = (r: RunResult) => leverMetricOf(r.perPortfolio[base.portfolios[0]!.id]?.[base.models[0]!], hasGoal);
+      const baseline = pick(await fast.run(baseReq, () => {}, signal));
+      for (const r of results) {
+        if (r.status !== "pending") continue;
+        if (signal?.aborted) break;
+        try {
+          const req = withLever(baseReq, r.lever, r.value);
+          const errors = validateRequest(req);
+          if (errors.length) throw new Error(errors[0]);
+          const out = await fast.run(req, () => {}, signal);
+          const est = pick(out);
+          if (!est || !baseline) throw new Error("The result had no value for this measure.");
+          Object.assign(r, { status: "done", metric, result: est, baseline });
+        } catch (e) {
+          Object.assign(r, { status: "failed", reason: e instanceof Error ? e.message : String(e) });
+        }
+        onUpdate(results.map((x) => ({ ...x })));
+        await new Promise((res) => setTimeout(res, roundDelayMs / 6));
+      }
+      return results.map((x) => ({ ...x }));
     },
   };
 }

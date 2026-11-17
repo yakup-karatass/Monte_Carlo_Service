@@ -3,11 +3,14 @@
 // - CSV uploads: parsed in the browser only (ADR-015), kept in memory for the session.
 // Returned objects are shared cache entries: treat them as read-only.
 
-import type { DataApi, Snapshot, SnapshotManifestEntry, UploadedDataset } from "../contracts/types";
+import type { DataApi, PresetSet, Snapshot, UploadedDataset } from "../contracts/types";
 import { MAX_UPLOAD_BYTES, parseReturnsCsvText } from "./csv";
 import { safeFileName } from "./sanitize";
 import { sha256Hex } from "./sha256";
-import { parseManifest, parseSnapshot } from "./snapshots";
+import { parsePresets } from "./presets";
+import { defaultSnapshot, parseManifest, parseSnapshot, type ManifestEntry } from "./snapshots";
+
+export { defaultSnapshot } from "./snapshots";
 
 export interface DataApiOptions {
   /** Defaults to globalThis.fetch. */
@@ -28,7 +31,8 @@ function defaultBase(): string {
 export function createDataApi(options: DataApiOptions = {}): DataApi {
   const fetchFn = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init));
   const base = () => options.baseUrl ?? defaultBase();
-  let manifestPromise: Promise<SnapshotManifestEntry[]> | undefined;
+  let manifestPromise: Promise<ManifestEntry[]> | undefined;
+  let presetsPromise: Promise<PresetSet> | undefined;
   const snapshots = new Map<string, Promise<Snapshot>>();
   const uploads = new Map<string, UploadedDataset>();
 
@@ -44,7 +48,7 @@ export function createDataApi(options: DataApiOptions = {}): DataApi {
     return res.text();
   }
 
-  function manifest(): Promise<SnapshotManifestEntry[]> {
+  function manifest(): Promise<ManifestEntry[]> {
     if (!manifestPromise) {
       manifestPromise = fetchText("data/manifest.json").then(parseManifest);
       manifestPromise.catch(() => (manifestPromise = undefined)); // allow a retry later
@@ -100,6 +104,22 @@ export function createDataApi(options: DataApiOptions = {}): DataApi {
 
     getUploadedDataset(checksumSha256) {
       return uploads.get(checksumSha256);
+    },
+
+    loadPresets() {
+      if (!presetsPromise) {
+        presetsPromise = (async () => {
+          const entries = await manifest();
+          // The default snapshot's presets; else those of any current snapshot that has some.
+          const def = defaultSnapshot(entries);
+          const entry = def?.presetsFile ? def : entries.find((e) => e.status === "current" && e.presetsFile);
+          if (!entry?.presetsFile) throw new Error("No beginner presets are bundled with this version of the app.");
+          const text = await fetchText(`data/${entry.presetsFile}`);
+          return parsePresets(text, entry.snapshotId, entry.assets.map((a) => a.id));
+        })();
+        presetsPromise.catch(() => (presetsPromise = undefined)); // allow a retry later
+      }
+      return presetsPromise;
     },
   };
 }

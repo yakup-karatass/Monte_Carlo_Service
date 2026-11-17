@@ -58,7 +58,7 @@ export function Saved() {
             warnings: [],
           },
         };
-      else setMessage(`This scenario used the file ${src.fileName}. Upload it again in the Assets step to run it.`);
+      else setMessage(`This scenario used the file ${src.fileName}. Upload it again in the planner (What you invest in, Advanced) to run it.`);
     }
     setDraft(reconcile(draft));
     navigate("plan");

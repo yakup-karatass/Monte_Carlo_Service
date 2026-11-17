@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildReport, EXPECTED } from "./build-report.mjs";
+import { buildReport, calibrationCases, CALIBRATION_GATED_MODELS, EXPECTED } from "./build-report.mjs";
 
 const meta = { engineVersion: "9.9.9", environment: "test", generatedAt: "2026-01-01T00:00:00.000Z" };
 
@@ -46,6 +46,40 @@ test("an expected case that did not report fails if its suite ran, and is skippe
   assert.equal(byId.V3.status, "fail");
   assert.equal(byId.V11.status, "skipped");
   assert.equal(byId.V8.status, "skipped"); // vitest suite absent from suites.json
-  const total = Object.values(EXPECTED).flat().length;
+  const total = Object.values(EXPECTED).flat().length + CALIBRATION_GATED_MODELS.length;
   assert.equal(r.summary.failed + r.summary.skipped + r.summary.passed, total);
+});
+
+const row = (model, snapshotId, coverage90) => ({ model, horizonYears: 10, windows: 40, coverage90, note: "n", snapshotId, effectiveWindows: 4 });
+
+test("calibration pass line: each parametric model passes only if 85–95% on every snapshot", () => {
+  const calibration = [
+    row("lognormal", "a", 0.85), row("lognormal", "b", 0.95),
+    row("studentT", "a", 0.9), row("studentT", "b", 0.975),
+    row("bootstrap", "a", 0.65), row("bootstrap", "b", 0.92),
+  ];
+  const cases = calibrationCases(calibration);
+  const byId = Object.fromEntries(cases.map((c) => [c.id, c]));
+  assert.deepEqual(cases.map((c) => c.id), ["C1", "C2"]);
+  assert.equal(byId.C1.status, "pass");
+  assert.equal(byId.C1.category, "calibration");
+  assert.equal(byId.C2.status, "fail");
+  assert.match(byId.C2.measured, /b 97\.5%/);
+  assert.match(byId.C2.details, /too wide/);
+  assert.match(byId.C1.details, /bootstrap.*a 65%.*b 92%/);
+  assert.match(byId.C1.details, /about 4 independent/);
+});
+
+test("calibration pass line fails when a model has no rows, and when coverage is too narrow", () => {
+  const cases = calibrationCases([row("lognormal", "a", 0.79)]);
+  assert.equal(cases[0].status, "fail");
+  assert.match(cases[0].details, /too narrow/);
+  assert.equal(cases[1].status, "fail");
+  assert.match(cases[1].measured, /no calibration result/);
+});
+
+test("the report always carries the calibration pass-line cases", () => {
+  const dir = resultsDir({ "calibration.json": [row("lognormal", "a", 0.9), row("studentT", "a", 0.9)] });
+  const ids = buildReport(dir, meta).cases.map((c) => c.id);
+  assert.ok(ids.includes("C1") && ids.includes("C2"));
 });
