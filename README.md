@@ -2,7 +2,39 @@
 
 An in-browser tool that runs at least 100,000 Monte Carlo scenarios in a few seconds to show how likely an investment plan is to reach its goal, how bad it could get, and how reliable that answer is. Every result carries a confidence interval, the model used, the data source and a reproducible fingerprint.
 
-**Status:** iteration 2 (2026-11-18): working app with four return models (lognormal, Student-t, historical bootstrap, historical replay), a generated validation report and a security test suite. See [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) for the latest verification.
+**Status:** iteration 3 in progress: four return models (lognormal, Student-t, historical bootstrap, historical replay), a generated validation report, and a security test suite. The current work adds an answer-first results page, sensitivity levers, a three-step beginner flow and calibration validation. See [SAVEPOINT.md](SAVEPOINT.md) and [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) for project status.
+
+<!-- Replace OWNER/REPO after the owner creates and pushes the GitHub repository. -->
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User[User's browser] --> UI[React + TypeScript UI]
+  UI --> Sim[Simulation coordinator]
+  Sim --> Workers[Web Workers]
+  Workers --> Wasm[Rust Monte Carlo engine<br/>WebAssembly]
+  UI --> Data[Bundled snapshots + presets<br/>CSV uploads stay in browser]
+  Sim --> Report[Validation report JSON]
+  Data --> Static[Static Cloudflare Pages site]
+  UI --> Static
+```
+
+The site is static: simulation, CSV parsing and saved scenarios run in the browser. The engine uses deterministic per-batch seeds, so results are reproducible across worker counts. See [DEPLOY.md](DEPLOY.md) for the prepared Cloudflare Pages setup.
+
+### Engine performance baseline
+
+The last complete WASM benchmark (engine 0.2.0, before iteration 3's parameter-uncertainty update) ran 100,000 paths over 30 years and 3 assets in single-threaded Node/V8 on Windows x64:
+
+| Model | Time |
+|---|---:|
+| Lognormal | 1.93 s |
+| Stationary bootstrap | 1.06 s |
+| Student-t | 3.05 s |
+| Historical replay | 1.6 ms for 241 windows |
+
+These are baseline engine timings, not a browser-device promise. The current iteration 3 validation report records the native benchmark separately; a fresh WASM benchmark is pending the wasm-bindgen tool needed to rebuild the browser package.
 
 ## How to run
 
@@ -73,6 +105,7 @@ Rebuilding the bundled data needs network access: `cd data-pipeline && python bu
 | [SECURITY_REVIEW.md](SECURITY_REVIEW.md) | Threat model, security findings and their status |
 | [CEO_REVIEW.md](CEO_REVIEW.md) | Product review (input for iteration 3) |
 | [SAVEPOINT.md](SAVEPOINT.md) | Where work stands and what comes next |
+| [DEPLOY.md](DEPLOY.md) | Cloudflare Pages setup and post-deploy checks |
 
 ## Reading order
 

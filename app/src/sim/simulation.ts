@@ -3,6 +3,7 @@
 import type { DataApi, SimulationApi } from "../contracts/types";
 import { inProcessMetrics, type MetricsRunner } from "./metricsRunner";
 import { runSimulation } from "./runSimulation";
+import { runLevers } from "./runLevers";
 import { validateRequest } from "./validate";
 import type { WorkerPool } from "./workerPool";
 
@@ -26,6 +27,14 @@ export function createSimulation(deps: SimulationDeps): SimulationApi {
         engineVersion: deps.engineVersion,
         metrics: (metrics ??= deps.createMetrics?.() ?? inProcessMetrics),
       }),
+    runLevers: (base, levers, onUpdate, signal, pathCount) =>
+      runLevers(base, levers, onUpdate, signal, pathCount, (request, update, runSignal) =>
+        runSimulation(request, update, runSignal, {
+          dataApi: deps.dataApi,
+          pool: (pool ??= deps.createPool()),
+          engineVersion: deps.engineVersion,
+          metrics: (metrics ??= deps.createMetrics?.() ?? inProcessMetrics),
+        }), validateRequest),
     engineVersion: async () => deps.engineVersion,
     validate: validateRequest,
   };

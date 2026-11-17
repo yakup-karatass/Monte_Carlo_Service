@@ -11,6 +11,21 @@ Paused at the owner's request (Claude usage limit). **Continue with Codex: read 
   - Frontend: answer-first results / levers panel / 3-step wizard partially done (16 UI files changed).
 - At pause: `tsc` reports 3 errors (`src/data/presets.ts`, `src/sim/fixtures.testutil.ts`, `src/sim/simulation.ts`); test suites not re-run; some UI tests were known failing mid-rework.
 
+## Codex continuation (2026-11-17)
+
+Iteration 3 implementation has progressed across backend, frontend, data review and orchestration. Current details and command outputs are in [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md) under “Iteration 3 (in progress)”. In brief:
+
+- Typecheck is clean; focused UI/data/levers and report-builder tests pass; Rust tests (47) and clippy pass.
+- Production app build passes; focused Vitest runs passed 108 tests total across the main UI/data/levers suite and draft suite.
+- Presets are confirmed real, byte-identical to the pipeline output, and selected as default from snapshot 221ae6.
+- The honest calibration gates currently fail: parametric coverage is 79.1% on 1df7c2 and 97.5% on 221ae6, below and above the 85–95% target respectively. The regenerated report shows **19 passed, 3 failed, 10 skipped**.
+- Browser WASM remains at 0.2.0 while the Rust engine is 0.3.0. Rebuilding needs wasm-bindgen, whose install/download was denied by the managed environment; rebuild before running the browser build/e2e.
+- The local E2E harness was attempted but timed out at DevTools `Runtime.enable` before app checks started; diagnose this after the WASM rebuild.
+- Full `npx.cmd vitest run` was also executed: **498 passed, 13 failed, 1 skipped** across 35 files. Twelve failures stem from the stale 0.2.0 browser WASM rejecting `meanEstimationMonths` or failing the expected 0.3.0 version check. The remaining failure is a legacy wording test expecting `41.2%`; iteration-3 headline copy deliberately rounds to whole percentages (`41%`), as documented in `wording.ts`.
+- Cloudflare Pages configuration and deployment guide are ready. There is no GitHub remote or deployed site; SEC-01 remains open.
+
+Next: rebuild matching WASM in an environment with wasm-bindgen available, complete the full validation and e2e suites, then the owner can create the GitHub/Cloudflare project and verify live headers. Do not commit unless the owner asks.
+
 ---
 
 ## Previous savepoint (kept for history)

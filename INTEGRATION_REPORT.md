@@ -124,3 +124,44 @@ finding on the Validation page; `validation/out/` gitignored; root README "How t
 5. **Data refresh needs a human:** pinned hashes mean every FRED/French update must be reviewed and re-pinned;
    the French file is HTTP-only.
 6. The `validation/out/` files committed in `8f6f871` are still in the index until the next commit removes them.
+
+---
+
+# Integration Report: Iteration 3 (in progress)
+
+*Codex, 2026-11-17. Interim integration record; publication and a rebuilt browser WASM package remain pending.*
+
+## Implementation status
+
+| Scope | Current state |
+|---|---|
+| CORE-3 calibration | Engine 0.3.0 draws per-path log-mean uncertainty for historical lognormal and Student-t runs. The report now includes V14/V14b and calibration gates C1/C2. C1/C2 honestly fail: each parametric model covers 79.1% on snapshot 1df7c2 and 97.5% on snapshot 221ae6, outside the 85–95% band on both. The bootstrap reference is 65.1% and 92.4%. |
+| DEF-1 levers | `runLevers` and the results panel are integrated. It runs a 10,000-path baseline and up/down variants, uses the resolved base-run seed, identifies each call, suppresses stale updates, forwards cancellation and reports per-variant outcomes. |
+| DEF-2 beginner path | Three-step flow is in place, with cautious/middle/hopeful real-return presets and expert controls folded under Advanced. Bundled presets already match the real 10/50/90 generator output for the 221ae6 default; browser parsing now requires `basis: "real"`. |
+| CORE-2 answer-first results | Headline and three key cards precede levers and the fan chart; lower detail starts folded. At most one warning is above the fold. Results navigation appears after a run. |
+| CORE-1 publishing | `app/wrangler.jsonc`, `DEPLOY.md`, README architecture diagram, CI badge placeholder and measured baseline benchmarks are prepared. No GitHub remote or Cloudflare site exists yet, so SEC-01 remains open and no live deployment/e2e has been run. |
+
+## Verification recorded
+
+| Check | Result |
+|---|---|
+| `npm.cmd run typecheck` | Pass, 0 errors (including both UI and worker programs). |
+| Focused Vitest: presets, levers, components and iteration-2 UI | 90/90 passed together. The draft suite then passed 18/18, including the preset no-double-deflation case. |
+| `node --test scripts/build-report.test.mjs` | 5 passed. |
+| `cargo test --release` | 47 passed, including the parameter-uncertainty cases V14/V14b. |
+| `cargo clippy --all-targets -- -D warnings` | Pass, no warnings. |
+| `app/src/data/presets.test.ts` | 51 passed; the data agent also verified that the bundled file is byte-identical to pipeline output. |
+| `npm.cmd run build` | Pass; emits the static build and `dist/_headers`. This build still bundles the stale engine 0.2.0 WASM package. |
+| Calibration backtest, 10,000 paths | Lognormal and Student-t each measured 79.1% (43 windows) on 1df7c2 and 97.5% (79 windows) on 221ae6; both fail the required line without changing the threshold. |
+| `app/public/validation/report.json` | Rebuilt with engine 0.3.0 and measured native calibration. Summary: 19 passed, 3 failed, 10 skipped. The failures are C1, C2 and V13w; V13w records that the browser WASM package is stale. Python/V8 cases are skipped because their suites could not be run in this environment. |
+| Full `scripts/validate.sh` / browser WASM build | Not completed. The first invocation used the Windows Bash launcher and was denied; Git Bash then reached `wasm-pack`, but the sandbox denied the required wasm-bindgen download/install. The committed `app/src/engine-pkg` is still engine 0.2.0 and rejects the new `meanEstimationMonths` field. |
+| E2E | Attempted against the local production build, but the browser harness timed out on DevTools `Runtime.enable` before loading the app. No application-level E2E checks completed. The live-URL mode is implemented but not exercised. |
+| Live headers, Python suites, npm audit | Not run in this integration pass. |
+
+## Remaining work
+
+1. Rebuild the browser package with the matching wasm-bindgen CLI, then rerun golden vectors, V8 coverage, typecheck, all Vitest, build and e2e. This also resolves V13w. Diagnose the Edge DevTools startup timeout before relying on the E2E run.
+2. Run Python reference, data-pipeline and security suites when a Python interpreter is available; run `npm audit --audit-level=high`.
+3. Inspect the complete latest Vitest run, verify E2E at 390 px and 1280 px, and measure the lever completion time.
+4. Owner creates/pushes the GitHub repository and Cloudflare Pages project; then run the URL-mode E2E and verify live response headers before closing SEC-01.
+5. After the required design reviews and owner checks, update the savepoint and ask the owner before any commit.

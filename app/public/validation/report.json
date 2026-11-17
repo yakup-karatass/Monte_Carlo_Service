@@ -1,13 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-17T15:58:56.364Z",
-  "engineVersion": "0.2.0",
-  "gitCommit": "8f6f871",
-  "environment": "local MINGW64_NT-10.0-26300 x86_64, rustc 1.100.0",
+  "generatedAt": "2026-11-17T18:52:28.301Z",
+  "engineVersion": "0.3.0",
+  "environment": "local Windows x86_64, rustc 1.100; wasm-bindgen rebuild unavailable",
   "summary": {
-    "passed": 28,
-    "failed": 0,
-    "skipped": 0
+    "passed": 19,
+    "failed": 3,
+    "skipped": 10
   },
   "cases": [
     {
@@ -109,13 +108,10 @@
     },
     {
       "id": "V8",
-      "name": "95% interval coverage of the shipped statistics (wasm engine)",
-      "category": "coverage",
-      "status": "pass",
-      "tolerance": "coverage ≥ 92.2% (mean also ≤ 97.8%): 95% ± 4 binomial SE",
-      "expected": "95%",
-      "measured": "terminalMean 95.0%, median 100.0%, goalProbability 96.3%, lossProbability 96.0%",
-      "details": "1000 seeds × 10,000 antithetic paths, 1 asset, 60 months, m = 0.005, σ = 0.045. Closed-form truths from V2. Median and probabilities may over-cover (conservative intervals)."
+      "name": "V8 (no result recorded)",
+      "category": "statistical",
+      "status": "skipped",
+      "details": "The vitest suite was not run."
     },
     {
       "category": "statistical",
@@ -138,92 +134,66 @@
     },
     {
       "id": "V11",
-      "name": "Rust vs NumPy, lognormal: goal template",
+      "name": "V11 (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 1.15 (balanced: quantile p5)",
-      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11b",
-      "name": "Rust vs NumPy, lognormal: compare template (3 portfolios)",
+      "name": "V11b (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 1.51 (all-equity: quantile p5)",
-      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11c",
-      "name": "Rust vs NumPy, lognormal: withdrawal plan (ruin)",
+      "name": "V11c (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 0.83 (balanced: goalProbability)",
-      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11d",
-      "name": "Rust vs NumPy, Student-t (ν = 5): goal template",
+      "name": "V11d (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 0.63 (balanced: lossProbability)",
-      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11e",
-      "name": "Rust vs NumPy, Student-t (ν = 5): compare template",
+      "name": "V11e (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 1.65 (all-equity: quantile p75)",
-      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11f",
-      "name": "Rust vs NumPy, Student-t (ν = 5): withdrawal plan",
+      "name": "V11f (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 0.23 (balanced: goalProbability)",
-      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11g",
-      "name": "Rust vs NumPy, stationary bootstrap: goal template",
+      "name": "V11g (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 2.68 (balanced: quantile p25)",
-      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11h",
-      "name": "Rust vs NumPy, stationary bootstrap: compare template",
+      "name": "V11h (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "every statistic within 4 SE",
-      "expected": "Rust engine = NumPy reference (independent generator and code)",
-      "measured": "largest |z| = 1.75 (cautious: quantile p5)",
-      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "id": "V11i",
-      "name": "Rust vs NumPy, historical replay (deterministic): every window",
+      "name": "V11i (no result recorded)",
       "category": "cross-implementation",
-      "status": "pass",
-      "tolerance": "relative difference < 1e-9",
-      "expected": "61 windows × 3 portfolios, identical statistics",
-      "measured": "largest relative difference 3.6e-16"
+      "status": "skipped",
+      "details": "The pytest suite was not run."
     },
     {
       "category": "statistical",
@@ -247,13 +217,30 @@
     },
     {
       "id": "V13w",
-      "name": "Golden vectors (wasm): the WebAssembly build reproduces the native output bits",
-      "category": "golden",
+      "name": "V13w (no result recorded)",
+      "category": "statistical",
+      "status": "fail",
+      "details": "The wasm suite ran (fail) but this case wrote no result."
+    },
+    {
+      "category": "closed-form",
+      "details": "100000 paths, 20 years, m = 0.005, σ = 0.045 per month, mean estimated from E = 240 months: Var(ln W) = Tσ² + T²σ²/E",
+      "expected": "mean 5.39785, P(W ≥ median) 0.5, P(W ≥ 2.5) 0.61324",
+      "id": "V14",
+      "measured": "mean 5.39651 (z -0.06), 0.4996 (z -0.25), 0.61217 (z -0.69)",
+      "name": "Parameter uncertainty, lognormal closed forms (mean, median, goal probability), independent paths",
       "status": "pass",
-      "tolerance": "bit-identical",
-      "expected": "4 stored cases (all 4 models), engine 0.2.0",
-      "measured": "identical",
-      "details": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+      "tolerance": "each within 4 SE"
+    },
+    {
+      "category": "closed-form",
+      "details": "100000 paths, 20 years, m = 0.005, σ = 0.045 per month, mean estimated from E = 240 months: Var(ln W) = Tσ² + T²σ²/E",
+      "expected": "mean 5.39785, P(W ≥ median) 0.5, P(W ≥ 2.5) 0.61324",
+      "id": "V14b",
+      "measured": "mean 5.37753 (z -1.17), 0.5000 (z 0.00), 0.61344 (z 0.09)",
+      "name": "Parameter uncertainty, lognormal closed forms (mean, median, goal probability), antithetic pairs",
+      "status": "pass",
+      "tolerance": "each within 4 SE"
     },
     {
       "category": "closed-form",
@@ -282,6 +269,26 @@
       "name": "Student-t terminal median = exp(T·m)",
       "status": "pass",
       "tolerance": "within 4 SE (binomial, N/2 pairs)"
+    },
+    {
+      "id": "C1",
+      "name": "Calibration coverage: lognormal parameter uncertainty",
+      "category": "calibration",
+      "status": "fail",
+      "tolerance": "85–95% of historical outcomes inside the nominal 90% band on each current snapshot",
+      "expected": "85–95% at every current snapshot",
+      "measured": "2026-11-17-1df7c2 79.1% (43 windows); 2026-11-17-221ae6 97.5% (79 windows)",
+      "details": "Calibration gate failed: 2026-11-17-1df7c2: band too narrow (79.1%); 2026-11-17-221ae6: band too wide (97.5%). about 5 independent outcomes per snapshot (counts: 5, 8). bootstrap reference rows: 2026-11-17-1df7c2 65%, 2026-11-17-221ae6 92%. Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 5 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 2, above it in 7 of 43 windows. Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 8 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 0, above it in 2 of 79 windows."
+    },
+    {
+      "id": "C2",
+      "name": "Calibration coverage: studentT parameter uncertainty",
+      "category": "calibration",
+      "status": "fail",
+      "tolerance": "85–95% of historical outcomes inside the nominal 90% band on each current snapshot",
+      "expected": "85–95% at every current snapshot",
+      "measured": "2026-11-17-1df7c2 79.1% (43 windows); 2026-11-17-221ae6 97.5% (79 windows)",
+      "details": "Calibration gate failed: 2026-11-17-1df7c2: band too narrow (79.1%); 2026-11-17-221ae6: band too wide (97.5%). about 5 independent outcomes per snapshot (counts: 5, 8). bootstrap reference rows: 2026-11-17-1df7c2 65%, 2026-11-17-221ae6 92%. Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 5 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 2, above it in 7 of 43 windows. Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 8 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 0, above it in 2 of 79 windows."
     }
   ],
   "convergence": [
@@ -317,109 +324,95 @@
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 1109.4,
-      "name": "engine 0.2.0 lognormal (native)",
+      "ms": 1139.7,
+      "name": "engine 0.3.0 lognormal (native)",
       "paths": 100000,
       "years": 30
     },
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 765.7,
-      "name": "engine 0.2.0 bootstrap (native)",
+      "ms": 745.7,
+      "name": "engine 0.3.0 bootstrap (native)",
       "paths": 100000,
       "years": 30
     },
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 1680.9,
-      "name": "engine 0.2.0 studentT (native)",
+      "ms": 1658.9,
+      "name": "engine 0.3.0 studentT (native)",
       "paths": 100000,
       "years": 30
     },
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 0.8,
-      "name": "engine 0.2.0 replay (native)",
+      "ms": 0.9,
+      "name": "engine 0.3.0 replay (native)",
       "paths": 241,
       "years": 30
-    },
-    {
-      "name": "engine 0.2.0 lognormal (wasm)",
-      "paths": 100000,
-      "years": 30,
-      "assets": 3,
-      "ms": 1933.6,
-      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
-    },
-    {
-      "name": "engine 0.2.0 bootstrap (wasm)",
-      "paths": 100000,
-      "years": 30,
-      "assets": 3,
-      "ms": 1056.1,
-      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
-    },
-    {
-      "name": "engine 0.2.0 studentT (wasm)",
-      "paths": 100000,
-      "years": 30,
-      "assets": 3,
-      "ms": 3051.8,
-      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
-    },
-    {
-      "name": "engine 0.2.0 replay (wasm)",
-      "paths": 241,
-      "years": 30,
-      "assets": 3,
-      "ms": 1.6,
-      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
     }
   ],
   "calibration": [
     {
-      "coverage90": 0.6744186046511628,
+      "coverage90": 0.7906976744186046,
+      "effectiveWindows": 5,
       "horizonYears": 10,
       "model": "lognormal",
-      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 11 of 43 windows.",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 5 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 2, above it in 7 of 43 windows.",
+      "parameterUncertainty": true,
+      "snapshotId": "2026-11-17-1df7c2",
       "windows": 43
     },
     {
-      "coverage90": 0.6744186046511628,
+      "coverage90": 0.7906976744186046,
+      "effectiveWindows": 5,
       "horizonYears": 10,
       "model": "studentT",
-      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 11 of 43 windows.",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 5 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 2, above it in 7 of 43 windows.",
+      "parameterUncertainty": true,
+      "snapshotId": "2026-11-17-1df7c2",
       "windows": 43
     },
     {
       "coverage90": 0.6511627906976745,
+      "effectiveWindows": 5,
       "horizonYears": 10,
       "model": "bootstrap",
-      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 5 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 3, above it in 12 of 43 windows.",
+      "note": "Snapshot 2026-11-17-1df7c2: 43 January starts 1973-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 5 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 3, above it in 12 of 43 windows.",
+      "parameterUncertainty": false,
+      "snapshotId": "2026-11-17-1df7c2",
       "windows": 43
     },
     {
-      "coverage90": 0.9493670886075949,
+      "coverage90": 0.9746835443037974,
+      "effectiveWindows": 8,
       "horizonYears": 10,
       "model": "lognormal",
-      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 4 of 79 windows.",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 8 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 0, above it in 2 of 79 windows.",
+      "parameterUncertainty": true,
+      "snapshotId": "2026-11-17-221ae6",
       "windows": 79
     },
     {
-      "coverage90": 0.9493670886075949,
+      "coverage90": 0.9746835443037974,
+      "effectiveWindows": 8,
       "horizonYears": 10,
       "model": "studentT",
-      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 4 of 79 windows.",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 8 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 0, above it in 2 of 79 windows.",
+      "parameterUncertainty": true,
+      "snapshotId": "2026-11-17-221ae6",
       "windows": 79
     },
     {
       "coverage90": 0.9240506329113924,
+      "effectiveWindows": 8,
       "horizonYears": 10,
       "model": "bootstrap",
-      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01, parameters from all earlier months (expanding window, at least 120). 60/40 rebalanced monthly, nominal, lump sum. The 10-year windows overlap (consecutive ones share 9 years), so they are not independent: roughly 8 non-overlapping outcomes. The bands cover simulation error only, not parameter or model error; see the snapshot's data caveats. Realized outcome below the band in 0, above it in 6 of 79 windows.",
+      "note": "Snapshot 2026-11-17-221ae6: 79 January starts 1937-01..2015-01; parameters from all earlier months (expanding window, at least 120). 60/40, monthly rebalancing, nominal, lump sum. Lognormal and Student-t paths draw their means from the estimation error (E = months before the start); the bootstrap has none. Overlapping 10-year windows: about 8 independent outcomes, so one decade moves many windows at once. Model error is not covered. Realized outcome below the band in 0, above it in 6 of 79 windows.",
+      "parameterUncertainty": false,
+      "snapshotId": "2026-11-17-221ae6",
       "windows": 79
     }
   ]

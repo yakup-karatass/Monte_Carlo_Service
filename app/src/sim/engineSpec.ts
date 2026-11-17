@@ -22,6 +22,8 @@ export interface ParametricSpec {
   logVol: number[];
   correlation: number[][];
   antithetic: boolean;
+  /** Historical months used to estimate the mean; enables per-path mean uncertainty. */
+  meanEstimationMonths?: number;
 }
 
 export interface EngineSpec {

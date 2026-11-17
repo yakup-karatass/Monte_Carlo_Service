@@ -9,6 +9,8 @@ import { changeText, formatLeverValue, LEVER_PATHS, leverSentence, leverSpecs, l
 
 interface Props {
   request: RunRequest;
+  /** Seed resolved by the base run (including when the user left the seed blank). */
+  baseSeed?: string;
   portfolioId: string;
   model: ModelId;
   /** True once the main run has a final result; levers start only then. */
@@ -25,12 +27,12 @@ type PanelState =
   | { kind: "done"; results: LeverResult[]; ms: number }
   | { kind: "error"; message: string };
 
-export function LeversPanel({ request, portfolioId, model, ready, waitingText, baseline }: Props) {
+export function LeversPanel({ request, baseSeed, portfolioId, model, ready, waitingText, baseline }: Props) {
   // One portfolio and one model: the ones on screen. Changing either re-runs the levers.
   const base = useMemo<RunRequest>(() => {
     const portfolio = request.portfolios.find((p) => p.id === portfolioId) ?? request.portfolios[0]!;
-    return { ...request, portfolios: [portfolio], models: [model] };
-  }, [request, portfolioId, model]);
+    return { ...request, seed: baseSeed ?? request.seed, portfolios: [portfolio], models: [model] };
+  }, [request, baseSeed, portfolioId, model]);
   const specs = useMemo(() => leverSpecs(base), [base]);
   const [state, setState] = useState<PanelState>({ kind: "idle" });
   const [attempt, setAttempt] = useState(0);
