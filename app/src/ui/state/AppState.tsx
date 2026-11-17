@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import type { RunRequest, RunResult } from "../../contracts/types";
 import { simulation } from "../services";
-import { defaultDraft, type WizardDraft } from "../wizard/draft";
+import { beginnerDraft, type WizardDraft } from "../wizard/draft";
 
 export type RunPhase = "idle" | "running" | "done" | "cancelled" | "error";
 
@@ -25,7 +25,7 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppStateProvider({ children, initialDraft }: { children: ReactNode; initialDraft?: WizardDraft }) {
-  const [draft, setDraft] = useState<WizardDraft>(() => initialDraft ?? defaultDraft("goal"));
+  const [draft, setDraft] = useState<WizardDraft>(() => initialDraft ?? beginnerDraft());
   const [run, setRun] = useState<RunState>({ phase: "idle", request: null, result: null, error: null, startedAt: null });
   const controller = useRef<AbortController | null>(null);
   const runId = useRef(0);

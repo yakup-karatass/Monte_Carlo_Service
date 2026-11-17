@@ -46,7 +46,7 @@ fn chi_squared_sampler_has_mean_nu_and_variance_two_nu() {
 
 fn student_log_returns(nu: f64, n: usize) -> Vec<Vec<f64>> {
     let corr = vec![vec![1.0, 0.6, -0.3], vec![0.6, 1.0, 0.1], vec![-0.3, 0.1, 1.0]];
-    let model = StudentTModel::new(&[0.004, 0.002, 0.001], &[0.05, 0.02, 0.03], &corr, nu, 0.0).unwrap();
+    let model = StudentTModel::new(&[0.004, 0.002, 0.001], &[0.05, 0.02, 0.03], &corr, nu, 0.0, None).unwrap();
     let mut r = rng(11);
     let mut xs: Vec<Vec<f64>> = (0..3).map(|_| Vec::with_capacity(2 * n)).collect();
     let (mut plus, mut minus) = ([0.0; 3], [0.0; 3]);
@@ -94,7 +94,7 @@ fn v6t_student_t_covariance_matches_target() {
 fn student_t_kurtosis_exceeds_lognormal() {
     let n = 400_000;
     let t = excess_kurtosis(&student_log_returns(5.0, n)[0]);
-    let normal = LognormalModel::new(&[0.004], &[0.05], &[vec![1.0]], 0.0).unwrap();
+    let normal = LognormalModel::new(&[0.004], &[0.05], &[vec![1.0]], 0.0, None).unwrap();
     let mut r = rng(12);
     let (mut p, mut m) = ([0.0], [0.0]);
     let logs: Vec<f64> = (0..n).map(|_| { normal.fill_pair(&mut r, &mut p, &mut m); p[0].ln() }).collect();
@@ -114,7 +114,7 @@ fn student_t_kurtosis_exceeds_lognormal() {
 
 #[test]
 fn student_t_antithetic_pairs_mirror_the_shock() {
-    let model = StudentTModel::new(&[0.004, 0.001], &[0.05, 0.02], &[vec![1.0, 0.3], vec![0.3, 1.0]], 5.0, 0.0).unwrap();
+    let model = StudentTModel::new(&[0.004, 0.001], &[0.05, 0.02], &[vec![1.0, 0.3], vec![0.3, 1.0]], 5.0, 0.0, None).unwrap();
     let mut r = rng(3);
     let (mut plus, mut minus) = ([0.0; 2], [0.0; 2]);
     for _ in 0..100 {

@@ -11,6 +11,8 @@ const MAX_BATCH: u32 = 100_000;
 /// Student-t needs ν > 2 for a finite covariance; above ~1000 it is the normal distribution.
 const MIN_DEGREES_OF_FREEDOM: f64 = 2.0;
 const MAX_DEGREES_OF_FREEDOM: f64 = 1000.0;
+/// Parameter uncertainty: a mean estimated from less than one month of data is meaningless.
+const MIN_ESTIMATION_MONTHS: f64 = 1.0;
 
 /// Returns human-readable errors; empty = valid.
 pub fn validate(spec: &EngineSpec) -> Vec<String> {
@@ -33,11 +35,11 @@ pub fn validate(spec: &EngineSpec) -> Vec<String> {
         errors.push("at least one of lognormal, studentT or historical must be given".into());
     }
     if let Some(l) = &spec.lognormal {
-        let p = Parametric { label: "lognormal", log_mean: &l.log_mean, log_vol: &l.log_vol, correlation: &l.correlation, antithetic: l.antithetic };
+        let p = Parametric { label: "lognormal", log_mean: &l.log_mean, log_vol: &l.log_vol, correlation: &l.correlation, antithetic: l.antithetic, mean_estimation_months: l.mean_estimation_months };
         validate_parametric(&p, k, spec, &mut errors);
     }
     if let Some(t) = &spec.student_t {
-        let p = Parametric { label: "studentT", log_mean: &t.log_mean, log_vol: &t.log_vol, correlation: &t.correlation, antithetic: t.antithetic };
+        let p = Parametric { label: "studentT", log_mean: &t.log_mean, log_vol: &t.log_vol, correlation: &t.correlation, antithetic: t.antithetic, mean_estimation_months: t.mean_estimation_months };
         validate_parametric(&p, k, spec, &mut errors);
         if !(t.degrees_of_freedom.is_finite() && t.degrees_of_freedom > MIN_DEGREES_OF_FREEDOM && t.degrees_of_freedom <= MAX_DEGREES_OF_FREEDOM) {
             errors.push(format!(
@@ -64,6 +66,7 @@ struct Parametric<'a> {
     log_vol: &'a [f64],
     correlation: &'a [Vec<f64>],
     antithetic: bool,
+    mean_estimation_months: Option<f64>,
 }
 
 fn validate_parametric(p: &Parametric, k: usize, spec: &EngineSpec, errors: &mut Vec<String>) {
@@ -78,6 +81,9 @@ fn validate_parametric(p: &Parametric, k: usize, spec: &EngineSpec, errors: &mut
         errors.push(format!("{label}: logVol must be within 0..1 per month"));
     }
     validate_correlation(label, p.correlation, k, errors);
+    if p.mean_estimation_months.is_some_and(|e| !(e.is_finite() && e >= MIN_ESTIMATION_MONTHS)) {
+        errors.push(format!("{label}: meanEstimationMonths must be at least {MIN_ESTIMATION_MONTHS} (or null)"));
+    }
     if p.antithetic && !(spec.batch_size.is_multiple_of(2) && spec.path_count.is_multiple_of(2)) {
         errors.push("batchSize and pathCount must be even when antithetic sampling is on".into());
     }

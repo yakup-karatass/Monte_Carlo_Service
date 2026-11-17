@@ -7,6 +7,7 @@ Python 3.10, standard library only (`pytest` for tests).
 python build.py all                     # fetch raw files into raw/<date>[-n]/ (gitignored) + license pages, then build
 python build.py build                   # rebuild the default recipes (monthend, long) from the latest raw dir (offline)
 python build.py build --recipe shiller-average --raw raw/2026-11-17   # rebuild an iteration-1 snapshot
+python build.py presets                 # beginner presets (D8) from the manifest's default snapshot (offline)
 python -m pytest -q                     # tests for transforms, checks, recipes, fetch helpers and snapshot writing
 python samples/make_samples.py          # synthetic CSVs for testing the upload parser
 python samples/malicious/make_malicious.py   # hostile CSVs; app/src/data/security.test.ts expects each to be rejected
@@ -30,6 +31,19 @@ default and the long-history snapshot are both `current`. The long-history descr
 Why the periods end in 2025-09: CPIAUCSL/CPIAUCNS have no October 2025 value (not published during the
 2025 federal shutdown). The snapshot is cut before the gap instead of filling it.
 Why `monthend` starts in 1962-02: DGS10 (daily 10-year yields) starts 1962-01-02.
+
+## Default snapshot and beginner presets (iteration 3)
+
+- **Default (D7):** the current snapshot of the `long-history` lineage (`DEFAULT_LINEAGE` in `build.py`) is flagged
+  `"isDefault": true` in `manifest.json` (`mcdata/presets.py: mark_default`, re-applied on every build). The app's
+  `defaultSnapshot()` (app/src/data/snapshots.ts) picks it; without a flag it falls back to the first current entry.
+- **Presets (D8):** `python build.py presets` derives `presets-<snapshotId>.json` (contract `PresetSet`) from the
+  default snapshot and links it from the manifest entry as `"presetsFile"`. Method: 25th / 50th / 75th percentile of
+  the compound growth of all overlapping 20-year windows per asset, whole-period volatility and log-return
+  correlation, converted to the arithmetic annual return the engine expects (details and numbers:
+  data_sources.md §4). Deterministic; `tests/test_presets.py` checks the bundled file equals a fresh derivation.
+  The file is rewritten (not immutable like snapshots) because it is a pure function of an immutable snapshot and
+  the method code; the build prints `CHANGED` if the bytes differ.
 
 ## Sources (licenses recorded truthfully in each asset's `source` / `licenseStatus`)
 

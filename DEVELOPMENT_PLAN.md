@@ -87,3 +87,17 @@ Source: [ITERATION_2_BACKLOG.md](ITERATION_2_BACKLOG.md). Contract changes by ma
 | 2026-11-18 | orchestrator | **Security fixes** (SECURITY_REVIEW.md §7): SEC-04 pinned SHA-256 for all raw downloads, HTTPS-first, no HTTPS→HTTP redirects, GitHub raw URLs on commit `87a2284`, `build.py fetch --accept-changed` (HTTPS only); rebuild stays byte-identical. CI hardened (SHA-pinned actions, read-only token, blocking `npm audit`/`cargo audit`, security suites, wasm hash check) + Dependabot. CSP: `worker-src 'self'`, `style-src 'self'`, Trusted Types (`default` policy for same-origin worker URLs only, `src/ui/lib/trustedTypes.ts`). SEC-01: build emits `dist/_headers` (CSP + `frame-ancestors 'none'` and other headers; `app/README.md` "Hosting headers"). SEC-06: `MAX_PATHS` 1,000,000 → 200,000 (= wizard maximum) + 512 MiB memory budget. SEC-07/08/09: message/shape guards in workers, `validateRequest`, `BatchMerger`. SEC-10: `isSafeUrl` https only. SEC-11: `app/public/engine/SHA256SUMS` + `scripts/wasm-hashes.mjs`. New SEC-13: wasm embedded the builder's home path; `build-engine.sh` now remaps paths (rebuilt `engine-0.2.0.wasm` bytes changed, golden vectors identical). |
 | 2026-11-18 | orchestrator | **Integration leftovers:** `validation/out/` and `app/.vitest/` in `.gitignore` (the `validation/out/` files committed in `8f6f871` must be removed from the index with `git rm --cached -r validation/out` in the next commit); CSV short-history warning reworded without "is recommended" (test checks the forbidden-phrase list); Validation page states plainly when calibration bands were too narrow (3 of 6 checks, 65–67% inside the 90% band, current snapshot) and marks those rows. |
 | 2026-11-18 | orchestrator | **New:** root README "How to run"; `npm run e2e` (`app/e2e/run-e2e.mjs`, production build in headless Edge over CDP, 29 checks); `app/src/security/ci.test.ts`. |
+
+---
+
+# Iteration 3 (started 2026-11-18)
+
+Source: [ITERATION_3_PLAN.md](ITERATION_3_PLAN.md) (gstack CEO review, SCOPE REDUCTION, decisions D1–D9). Contract changes by main: `SimulationApi.runLevers`, `LeverSpec`, `LeverResult`; `RunResult.provenance.parameterUncertainty`; `DataApi.loadPresets`, `PresetSet`.
+
+| Agent | Owns in iteration 3 |
+|---|---|
+| Backend | CORE-3 calibration (engine/sim parameter uncertainty, calibration pass-line case, report), `runLevers` in `app/src/sim/` |
+| Database | D8 presets pipeline → `app/public/data/presets-*.json`; `loadPresets`; default snapshot → 1926–2025 (manifest) |
+| Frontend | CORE-2 answer-first results, DEF-1 levers panel, DEF-2 3-step beginner wizard + Advanced, UI for parameter uncertainty |
+| Orchestrator | CORE-1 Cloudflare Pages config + DEPLOY guide + README pitch, integration, e2e extension, verification loop |
+| 2026-11-18 | main | Owner: presets switch to REAL returns at 10th/50th/90th percentile (PresetSet.basis = "real"); SnapshotManifestEntry.isDefault/presetsFile accepted from database proposal |

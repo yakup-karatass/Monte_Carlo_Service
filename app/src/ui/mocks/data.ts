@@ -1,7 +1,7 @@
 // MOCK DataApi for UI development. NOT the real data module (app/src/data/, database agent).
 // The snapshot below is synthetic: its returns are generated, not downloaded.
 
-import type { DataApi, Snapshot, SnapshotManifestEntry, UploadedDataset } from "../../contracts/types";
+import type { DataApi, PresetSet, Snapshot, SnapshotManifestEntry, UploadedDataset } from "../../contracts/types";
 import { mulberry32, normalSource } from "../lib/rng";
 
 const FRED_LICENSE = {
@@ -67,6 +67,53 @@ function parseCsvText(text: string, fileName: string): { header: string[]; rows:
   const rows = lines.slice(1).map((l) => l.split(",").map((c) => c.trim()));
   return { header, rows, warnings: [] };
 }
+
+/** Mock beginner ranges (synthetic round numbers, not derived from real data). */
+export const MOCK_PRESETS: PresetSet = {
+  schemaVersion: 1,
+  snapshotId: "mock-2026-11-01-000000",
+  method: "Mock ranges for interface development: low, typical and high 20-year periods of a synthetic history.",
+  disclosure: "Mock numbers. The real ranges are based on US history only; other markets differ.",
+  basis: "real",
+  assets: [
+    {
+      kind: "stocks",
+      sourceAssetId: "us_equity",
+      label: "Stocks",
+      levels: {
+        cautious: { expectedAnnualReturn: 0.045, annualVolatility: 0.17, explanation: "Like one of the weaker 20-year stretches." },
+        middle: { expectedAnnualReturn: 0.075, annualVolatility: 0.16, explanation: "Like a typical 20-year stretch." },
+        hopeful: { expectedAnnualReturn: 0.1, annualVolatility: 0.15, explanation: "Like one of the stronger 20-year stretches." },
+      },
+    },
+    {
+      kind: "bonds",
+      sourceAssetId: "us_treasury_10y",
+      label: "Bonds",
+      levels: {
+        cautious: { expectedAnnualReturn: 0.015, annualVolatility: 0.08, explanation: "Like one of the weaker 20-year stretches." },
+        middle: { expectedAnnualReturn: 0.035, annualVolatility: 0.07, explanation: "Like a typical 20-year stretch." },
+        hopeful: { expectedAnnualReturn: 0.055, annualVolatility: 0.07, explanation: "Like one of the stronger 20-year stretches." },
+      },
+    },
+    {
+      kind: "cash",
+      sourceAssetId: "us_tbill_3m",
+      label: "Cash",
+      levels: {
+        cautious: { expectedAnnualReturn: 0.005, annualVolatility: 0.01, explanation: "Like one of the weaker 20-year stretches." },
+        middle: { expectedAnnualReturn: 0.02, annualVolatility: 0.01, explanation: "Like a typical 20-year stretch." },
+        hopeful: { expectedAnnualReturn: 0.04, annualVolatility: 0.01, explanation: "Like one of the stronger 20-year stretches." },
+      },
+    },
+  ],
+  correlation: [
+    [1, 0.1, 0],
+    [0.1, 1, 0.2],
+    [0, 0.2, 1],
+  ],
+  checksumSha256: "0".repeat(64),
+};
 
 export function createMockData(): DataApi {
   const uploads = new Map<string, UploadedDataset>();
@@ -142,6 +189,9 @@ export function createMockData(): DataApi {
     },
     getUploadedDataset(checksum) {
       return uploads.get(checksum);
+    },
+    async loadPresets() {
+      return structuredClone(MOCK_PRESETS);
     },
   };
 }

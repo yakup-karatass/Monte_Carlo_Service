@@ -1,11 +1,12 @@
 import { parseNumber } from "../lib/format";
-import { activeAssets, assetIdFor, HISTORICAL_MODEL_IDS, type AssetDraft, type WizardDraft } from "./draft";
+import { activeAssets, assetIdFor, autoModels, HISTORICAL_MODEL_IDS, historicalAvailable, type AssetDraft, type WizardDraft } from "./draft";
 
 /**
  * Keeps portfolios and models consistent with the active asset list and data mode:
  * every portfolio has one weight per active asset (missing → "0", removed assets dropped);
  * a portfolio whose weights no longer match any asset puts 100% in the first one;
- * the historical models (bootstrap, replay) are dropped when there is no historical data.
+ * the historical models (bootstrap, replay) are dropped when there is no historical data;
+ * with "choose models automatically" on, the models follow the data source (autoModels).
  */
 export function reconcile(d: WizardDraft): WizardDraft {
   const assets = activeAssets(d);
@@ -31,7 +32,8 @@ export function reconcile(d: WizardDraft): WizardDraft {
     }
     return { ...p, weights };
   });
-  const models = d.dataMode === "assumptions" ? d.models.filter((m) => !HISTORICAL_MODEL_IDS.includes(m)) : d.models;
+  if (d.modelsAuto) return { ...d, portfolios, models: autoModels(d.dataMode) };
+  const models = historicalAvailable(d) ? d.models : d.models.filter((m) => !HISTORICAL_MODEL_IDS.includes(m));
   return { ...d, portfolios, models: models.length ? models : ["lognormal"] };
 }
 

@@ -1,3 +1,20 @@
+# Savepoint — 2026-11-18 (iteration 3 in progress, handed over to Codex)
+
+Paused at the owner's request (Claude usage limit). **Continue with Codex: read [CODEX_HANDOVER.md](CODEX_HANDOVER.md) first.**
+
+## State at pause
+- Iteration 2: done, verified, committed (1947854).
+- Iteration 3: scope agreed via gstack CEO review (ITERATION_3_PLAN.md, decisions D1–D9, NO UNRESOLVED DECISIONS) plus owner decision on presets (real returns, 10/50/90 percentiles).
+- Three builder agents were **stopped mid-work**; their partial work is in this commit:
+  - Backend: parameter uncertainty (engine: `engine/tests/validation_uncertainty.rs`, spec/runner/batch changes) and `runLevers` were in progress (last state: a red test for the missing `runLevers` export).
+  - Database: presets pipeline DONE for the old method (nominal 25/50/75); was regenerating for real returns 10/50/90 when stopped. 1926–2025 snapshot is default (`isDefault` in manifest).
+  - Frontend: answer-first results / levers panel / 3-step wizard partially done (16 UI files changed).
+- At pause: `tsc` reports 3 errors (`src/data/presets.ts`, `src/sim/fixtures.testutil.ts`, `src/sim/simulation.ts`); test suites not re-run; some UI tests were known failing mid-rework.
+
+---
+
+## Previous savepoint (kept for history)
+
 # Savepoint — 2026-11-18 (after the iteration-2 orchestrator pass)
 
 Resume here.

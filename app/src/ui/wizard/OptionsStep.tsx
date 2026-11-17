@@ -1,8 +1,8 @@
 import type { ModelId } from "../../contracts/types";
 import { Field, Term } from "../components/common";
 import { formatInt } from "../lib/format";
-import { HISTORICAL_MODELS, MODEL_BLURBS, MODEL_ORDER } from "../lib/wording";
-import { historicalAvailable, PATH_COUNTS, sourceHasInflation } from "./draft";
+import { HISTORICAL_MODELS, MODEL_BLURBS, MODEL_NAMES, MODEL_ORDER } from "../lib/wording";
+import { autoModels, historicalAvailable, PATH_COUNTS, sourceHasInflation } from "./draft";
 import type { StepProps } from "./types";
 
 const MODEL_TITLES: Record<ModelId, string> = {
@@ -12,7 +12,7 @@ const MODEL_TITLES: Record<ModelId, string> = {
   replay: "Historical replay",
 };
 
-export function OptionsStep({ draft, update, errors, show }: StepProps) {
+export function OptionsStep({ draft, update, errors, warnings, show }: StepProps) {
   const err = (k: string) => (show ? errors[k] : undefined);
   const hasInfl = sourceHasInflation(draft);
   const canHistorical = historicalAvailable(draft);
@@ -24,10 +24,32 @@ export function OptionsStep({ draft, update, errors, show }: StepProps) {
       // Fixed order: the first model is the one shown in the headline.
       return { ...d, models: MODEL_ORDER.filter((x) => set.has(x)) };
     });
+  const setAuto = (on: boolean) => update((d) => ({ ...d, modelsAuto: on, models: on ? autoModels(d.dataMode) : d.models }));
 
   return (
     <div className="step-body">
       <div className="grid-2">
+        <Field
+          id="contributionGrowthPct"
+          label="Raise the monthly amount each year by"
+          hint="For example 2 to add 2% more every year, in step with a rising salary. Leave 0 to keep it the same."
+          error={err("contributionGrowthPct")}
+          warning={warnings.contributionGrowthPct}
+        >
+          {(aria) => (
+            <div className="input-affix">
+              <input
+                className="input"
+                inputMode="decimal"
+                autoComplete="off"
+                {...aria}
+                value={draft.contributionGrowthPct}
+                onChange={(e) => update((d) => ({ ...d, contributionGrowthPct: e.target.value }))}
+              />
+              <span className="affix">% / yr</span>
+            </div>
+          )}
+        </Field>
         <Field id="annualFeePct" label="Yearly fees" hint="All costs per year, taken monthly. For example 0.2 for 0.2%." error={err("annualFeePct")}>
           {(aria) => (
             <div className="input-affix">
@@ -43,6 +65,13 @@ export function OptionsStep({ draft, update, errors, show }: StepProps) {
             </div>
           )}
         </Field>
+        {draft.dataMode === "preset" ? (
+          <div className="field">
+            <p className="hint" data-testid="preset-inflation">
+              The simple ranges are already after inflation, so results are in today's money and no extra inflation rate is used.
+            </p>
+          </div>
+        ) : (
         <div className="field">
           <label className="checkbox">
             <input
@@ -78,6 +107,7 @@ export function OptionsStep({ draft, update, errors, show }: StepProps) {
             </Field>
           )}
         </div>
+        )}
       </div>
 
       <fieldset className="choice-group">
@@ -107,6 +137,18 @@ export function OptionsStep({ draft, update, errors, show }: StepProps) {
 
       <fieldset className="choice-group" id="models">
         <legend>Return models</legend>
+        <label className="checkbox" style={{ paddingTop: 0 }}>
+          <input type="checkbox" checked={draft.modelsAuto} onChange={(e) => setAuto(e.target.checked)} />
+          <span>
+            <strong>Choose the models for me</strong>
+            <span className="hint" style={{ display: "block" }}>
+              {draft.modelsAuto
+                ? `Using ${draft.models.map((m) => MODEL_NAMES[m]).join(", ")}. Running more than one shows how much the answer depends on the model.`
+                : "Pick the models yourself below."}
+            </span>
+          </span>
+        </label>
+        {!draft.modelsAuto && (
         <div className="choices">
           {MODEL_ORDER.map((m) => {
             const needsData = HISTORICAL_MODELS.has(m);
@@ -127,13 +169,14 @@ export function OptionsStep({ draft, update, errors, show }: StepProps) {
                   </strong>
                   <span className="desc" id={`model-${m}-note`}>
                     {MODEL_BLURBS[m]}
-                    {disabled && " Needs historical data: choose a snapshot or upload a CSV in the Assets step."}
+                    {disabled && " Needs historical data: choose real US history or upload a CSV above."}
                   </span>
                 </span>
               </label>
             );
           })}
         </div>
+        )}
         {err("models") && <p className="field-error">{err("models")}</p>}
         <p className="hint" style={{ marginTop: 8 }}>
           Running more than one shows how much the answer depends on the model. Each extra model adds to the run time.

@@ -104,12 +104,15 @@ impl Engine {
         let lognormal = spec
             .lognormal
             .as_ref()
-            .map(|l| LognormalModel::new(&l.log_mean, &l.log_vol, &l.correlation, log_deflator))
+            .map(|l| LognormalModel::new(&l.log_mean, &l.log_vol, &l.correlation, log_deflator, l.mean_estimation_months))
             .transpose()?;
         let student_t = spec
             .student_t
             .as_ref()
-            .map(|t| StudentTModel::new(&t.log_mean, &t.log_vol, &t.correlation, t.degrees_of_freedom, log_deflator))
+            .map(|t| {
+                let e = t.mean_estimation_months;
+                StudentTModel::new(&t.log_mean, &t.log_vol, &t.correlation, t.degrees_of_freedom, log_deflator, e)
+            })
             .transpose()?;
         let history = spec.historical.as_ref().map(|h| {
             let constant = vec![spec.inflation_monthly; h.returns.len()];

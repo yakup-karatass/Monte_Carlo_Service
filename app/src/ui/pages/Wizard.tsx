@@ -1,31 +1,54 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppState } from "../state/AppState";
-import { simulation } from "../services";
+import { data, simulation } from "../services";
 import { navigate } from "../router";
 import { Icon, Notice } from "../components/common";
 import { formatInt, formatMoney, parseNumber } from "../lib/format";
 import { MODEL_NAMES } from "../lib/wording";
 import { activeAssets, STEPS, stepErrors, stepWarnings, toRunRequest, type StepId, type WizardDraft } from "../wizard/draft";
+import { reconcile } from "../wizard/reconcile";
 import { PlanStep } from "../wizard/PlanStep";
-import { AssetsStep } from "../wizard/AssetsStep";
-import { PortfoliosStep } from "../wizard/PortfoliosStep";
-import { OptionsStep } from "../wizard/OptionsStep";
+import { InvestStep, type PresetStatus } from "../wizard/InvestStep";
 import type { StepProps } from "../wizard/types";
 
 const INTROS: Record<StepId, string> = {
-  plan: "Start with the money: what you have, what you add, for how long, and what you are aiming for.",
-  assets: "Describe the assets the portfolios can hold, and where their return numbers come from.",
-  portfolios: "Build up to three portfolios from those assets. The shares of each must add up to 100%.",
-  options: "Costs, inflation, rebalancing and the models to run. The defaults are a reasonable start.",
-  review: "Check the inputs. The simulation runs in this browser tab; nothing is sent anywhere.",
+  plan: "Start with the money: what you have now, what you add each month, for how long, and what you are aiming for.",
+  invest: "Choose how markets might go and how you split your money. The rest has sensible defaults.",
+  review: "Check the plan. The simulation runs in this browser tab; nothing is sent anywhere.",
 };
 
-/** Field ids that belong to each step, for the error summary links. */
-function stepOf(key: string): StepId {
-  if (key.startsWith("asset") || key === "correlation" || key === "snapshot" || key === "upload" || key === "assets") return "assets";
-  if (key.startsWith("portfolio")) return "portfolios";
-  if (["annualFeePct", "inflationPct", "models", "seed"].includes(key)) return "options";
-  return "plan";
+const PLAN_KEYS = new Set(["currency", "initialAmount", "monthlyContribution", "horizonYears", "goalAmount"]);
+
+/** The wizard step that holds a field, for the error summary links. */
+export function stepOf(key: string): StepId {
+  return PLAN_KEYS.has(key) ? "plan" : "invest";
+}
+
+/** Loads the beginner ranges once and keeps them in the draft. */
+function usePresets(draft: WizardDraft, setDraft: ReturnType<typeof useAppState>["setDraft"]): PresetStatus {
+  const [status, setStatus] = useState<PresetStatus>({ state: draft.presets ? "ok" : "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const loaded = !!draft.presets;
+  useEffect(() => {
+    if (loaded) return;
+    let live = true;
+    setStatus({ state: "loading" });
+    data
+      .loadPresets()
+      .then((p) => {
+        if (!live) return;
+        setDraft((d) => reconcile({ ...d, presets: p }));
+        setStatus({ state: "ok" });
+      })
+      .catch((e: unknown) => {
+        if (!live) return;
+        setStatus({ state: "error", message: e instanceof Error ? e.message : String(e), retry: () => setAttempt((a) => a + 1) });
+      });
+    return () => {
+      live = false;
+    };
+  }, [loaded, attempt, setDraft]);
+  return status;
 }
 
 export function Wizard() {
@@ -38,6 +61,7 @@ export function Wizard() {
   const prevStep = useRef<StepId>("plan");
   const [pendingFocus, setPendingFocus] = useState<string | null>(null);
 
+  const presetStatus = usePresets(draft, setDraft);
   const update = useCallback((fn: (d: WizardDraft) => WizardDraft) => setDraft((d) => fn(d)), [setDraft]);
 
   const index = STEPS.findIndex((s) => s.id === step);
@@ -56,6 +80,9 @@ export function Wizard() {
     if (!pendingFocus) return;
     const el = document.getElementById(pendingFocus);
     if (el) {
+      // Fields inside the folded "Advanced" section: open it first.
+      const fold = el.closest("details");
+      if (fold && !fold.open) fold.open = true;
       el.focus();
       el.scrollIntoView({ block: "center" });
     }
@@ -128,7 +155,7 @@ export function Wizard() {
                         onClick={() => {
                           const target = stepOf(k);
                           if (target !== step) go(target);
-                          setPendingFocus(k.endsWith("-sum") ? k.replace(/-sum$/, "-label") : k);
+                          setPendingFocus(focusTarget(k, draft));
                         }}
                       >
                         {msg}
@@ -140,9 +167,7 @@ export function Wizard() {
             )}
 
             {step === "plan" && <PlanStep {...props} />}
-            {step === "assets" && <AssetsStep {...props} />}
-            {step === "portfolios" && <PortfoliosStep {...props} />}
-            {step === "options" && <OptionsStep {...props} />}
+            {step === "invest" && <InvestStep {...props} presetStatus={presetStatus} />}
             {step === "review" && <Review draft={draft} onEdit={go} onRun={(r) => { startRun(r); navigate("results"); }} />}
 
             {step !== "review" && (
@@ -162,6 +187,16 @@ export function Wizard() {
   );
 }
 
+/** The element to focus for an error key: a weight sum points at the portfolio's first weight. */
+function focusTarget(k: string, draft: WizardDraft): string {
+  const m = /^portfolio-(\d+)-sum$/.exec(k);
+  if (!m) return k;
+  const first = activeAssets(draft)[0];
+  return first ? `portfolio-${m[1]}-${first.id}` : k;
+}
+
+const LEVEL_TITLES = { cautious: "Cautious", middle: "Middle", hopeful: "Hopeful" } as const;
+
 function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: StepId) => void; onRun: (r: ReturnType<typeof toRunRequest>) => void }) {
   const errors = stepErrors(draft, "review");
   const errorList = Object.entries(errors);
@@ -171,11 +206,18 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
   const goal = parseNumber(draft.goalAmount);
   const money = (s: string) => formatMoney(parseNumber(s) ?? 0, draft.currency);
   const dataText =
-    draft.dataMode === "assumptions"
-      ? `Your assumptions for ${assets.map((a) => a.label).join(", ")}`
-      : draft.dataMode === "snapshot"
-        ? `Bundled snapshot ${draft.snapshotId || "(none chosen)"}`
-        : `Uploaded file ${draft.upload?.fileName ?? "(none)"}`;
+    draft.dataMode === "preset"
+      ? `${LEVEL_TITLES[draft.presetLevel]} range for ${assets.map((a) => a.label.toLowerCase()).join(", ")}, based on long US history`
+      : draft.dataMode === "assumptions"
+        ? `Your own numbers for ${assets.map((a) => a.label).join(", ")}`
+        : draft.dataMode === "snapshot"
+          ? `Real US history, data snapshot ${draft.snapshotId || "(none chosen)"}`
+          : `Uploaded file ${draft.upload?.fileName ?? "(none)"}`;
+  const mixText = (p: WizardDraft["portfolios"][number]) =>
+    assets
+      .map((a) => `${p.weights[a.id] ?? 0}% ${a.label.toLowerCase()}`)
+      .filter((t) => !/^0(\.0*)?%/.test(t))
+      .join(", ");
 
   return (
     <div className="step-body">
@@ -208,8 +250,6 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
         </Notice>
       )}
       <dl className="review-list">
-        <dt>Question</dt>
-        <dd>{draft.template === "goal" ? "Will the plan reach a goal?" : "How do the portfolios compare?"}</dd>
         <dt>Start with</dt>
         <dd>{money(draft.initialAmount)}</dd>
         <dt>Each month</dt>
@@ -217,31 +257,37 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
           {money(draft.monthlyContribution)}
           {(parseNumber(draft.contributionGrowthPct) ?? 0) !== 0 ? `, rising ${draft.contributionGrowthPct}% a year` : ""}
         </dd>
-        <dt>Horizon</dt>
+        <dt>For</dt>
         <dd>{draft.horizonYears} years</dd>
         <dt>Goal</dt>
         <dd>{goal ? `${formatMoney(goal, draft.currency)}${draft.inflationAdjusted ? " in today's money" : ""}` : "None"}</dd>
-        <dt>Return data</dt>
+        <dt>Markets</dt>
         <dd>{dataText}</dd>
-        <dt>Portfolios</dt>
+        <dt>{draft.portfolios.length > 1 ? "Mixes" : "Your mix"}</dt>
         <dd>
-          {draft.portfolios
-            .map((p) => `${p.label}: ${assets.map((a) => `${p.weights[a.id] ?? 0}% ${a.label}`).filter((s) => !s.startsWith("0%")).join(", ")}`)
-            .join("; ")}
+          {draft.portfolios.length > 1 ? draft.portfolios.map((p) => `${p.label}: ${mixText(p)}`).join("; ") : mixText(draft.portfolios[0]!)}
         </dd>
-        <dt>Fees</dt>
-        <dd>{draft.annualFeePct}% a year</dd>
-        <dt>Inflation</dt>
-        <dd>{draft.inflationAdjusted ? "Taken out (results in today's money)" : "Not taken out"}</dd>
-        <dt>Rebalancing</dt>
-        <dd>{draft.rebalancing === "none" ? "Never" : draft.rebalancing === "yearly" ? "Once a year" : "Every month"}</dd>
-        <dt>Models</dt>
-        <dd>{draft.models.map((m) => MODEL_NAMES[m]).join(", ")}</dd>
-        <dt>Paths</dt>
-        <dd>{formatInt(draft.pathCount)} per portfolio and model</dd>
       </dl>
+      <details className="review-more">
+        <summary>Advanced settings used</summary>
+        <dl className="review-list">
+          <dt>Fees</dt>
+          <dd>{draft.annualFeePct}% a year</dd>
+          <dt>Inflation</dt>
+          <dd>{draft.inflationAdjusted ? "Taken out (results in today's money)" : "Not taken out"}</dd>
+          <dt>Rebalancing</dt>
+          <dd>{draft.rebalancing === "none" ? "Never" : draft.rebalancing === "yearly" ? "Once a year" : "Every month"}</dd>
+          <dt>Models</dt>
+          <dd>
+            {draft.modelsAuto ? "Chosen for you: " : ""}
+            {draft.models.map((m) => MODEL_NAMES[m]).join(", ")}
+          </dd>
+          <dt>Simulated futures</dt>
+          <dd>{formatInt(draft.pathCount)} per mix and model</dd>
+        </dl>
+      </details>
       <div className="step-nav">
-        <button type="button" className="btn btn-secondary" onClick={() => onEdit("options")}>
+        <button type="button" className="btn btn-secondary" onClick={() => onEdit("invest")}>
           Back
         </button>
         <button

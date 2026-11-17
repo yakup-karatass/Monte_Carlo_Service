@@ -8,7 +8,7 @@ use rand::RngExt;
 use rand_core::Rng;
 use rand_distr::{Distribution, StandardNormal};
 
-use super::lognormal::LognormalModel;
+use super::lognormal::{LognormalModel, PathCenter};
 use super::{AntitheticPairs, MonthlyReturns};
 use crate::spec::MAX_ASSETS;
 
@@ -53,8 +53,16 @@ pub struct StudentTModel {
 
 impl StudentTModel {
     /// `log_deflator` = ln(1 + monthly inflation) for real returns, 0 for nominal.
-    pub fn new(log_mean: &[f64], log_vol: &[f64], correlation: &[Vec<f64>], nu: f64, log_deflator: f64) -> Result<Self, String> {
-        let normal = LognormalModel::new(log_mean, log_vol, correlation, log_deflator)?;
+    /// `mean_estimation_months` = E for parameter uncertainty, `None` for exact means.
+    pub fn new(
+        log_mean: &[f64],
+        log_vol: &[f64],
+        correlation: &[Vec<f64>],
+        nu: f64,
+        log_deflator: f64,
+        mean_estimation_months: Option<f64>,
+    ) -> Result<Self, String> {
+        let normal = LognormalModel::new(log_mean, log_vol, correlation, log_deflator, mean_estimation_months)?;
         Ok(Self { normal, chi_squared: ChiSquared::new(nu), nu })
     }
 
@@ -69,28 +77,40 @@ impl StudentTModel {
         shock.iter_mut().take(self.normal.assets()).for_each(|x| *x *= scale);
     }
 
-    /// Draws one shock and writes the growth factors for +shock and −shock.
+    /// One month of an antithetic pair at the estimated means (no parameter uncertainty):
+    /// draws one shock and writes the growth factors for +shock and −shock.
     pub fn fill_pair<R: Rng + ?Sized>(&self, rng: &mut R, plus: &mut [f64], minus: &mut [f64]) {
         let mut shock = [0.0; MAX_ASSETS];
         self.shock(rng, &mut shock);
-        self.normal.write_pair(&shock, plus, minus);
+        self.normal.write_pair(&self.normal.exact_centers(), &shock, plus, minus);
     }
 }
 
+/// Parameter uncertainty is drawn exactly as in the lognormal model (normal δ ~ N(0, Σ/E)).
 impl MonthlyReturns for StudentTModel {
-    type PathState = ();
+    type PathState = PathCenter;
 
-    fn start_path<R: Rng + ?Sized>(&self, _rng: &mut R) {}
+    fn start_path<R: Rng + ?Sized>(&self, rng: &mut R) -> PathCenter {
+        self.normal.pair_centers(rng).0
+    }
 
-    fn next_month<R: Rng + ?Sized>(&self, rng: &mut R, _state: &mut (), out: &mut [f64]) {
+    fn next_month<R: Rng + ?Sized>(&self, rng: &mut R, center: &mut PathCenter, out: &mut [f64]) {
         let mut shock = [0.0; MAX_ASSETS];
         self.shock(rng, &mut shock);
-        self.normal.write_growth(&shock, out);
+        self.normal.write_growth(center, &shock, out);
     }
 }
 
 impl AntitheticPairs for StudentTModel {
-    fn fill_pair<R: Rng + ?Sized>(&self, rng: &mut R, plus: &mut [f64], minus: &mut [f64]) {
-        StudentTModel::fill_pair(self, rng, plus, minus);
+    type PairState = (PathCenter, PathCenter);
+
+    fn start_pair<R: Rng + ?Sized>(&self, rng: &mut R) -> Self::PairState {
+        self.normal.pair_centers(rng)
+    }
+
+    fn next_pair<R: Rng + ?Sized>(&self, rng: &mut R, centers: &Self::PairState, plus: &mut [f64], minus: &mut [f64]) {
+        let mut shock = [0.0; MAX_ASSETS];
+        self.shock(rng, &mut shock);
+        self.normal.write_pair(centers, &shock, plus, minus);
     }
 }

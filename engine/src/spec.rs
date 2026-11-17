@@ -56,6 +56,10 @@ pub struct LognormalSpec {
     pub correlation: Vec<Vec<f64>>,
     /// Antithetic pairs (ADR-009): paths 2j and 2j+1 use shocks z and −z.
     pub antithetic: bool,
+    /// Parameter uncertainty (methodology §3.6): months of data the log means stand for. Each
+    /// path draws its own mean once from N(logMean, Σ/E); absent or null = means taken as exact.
+    #[serde(default)]
+    pub mean_estimation_months: Option<f64>,
 }
 
 /// Same parameters as the lognormal model plus the degrees of freedom ν (> 2). The shocks are
@@ -69,6 +73,9 @@ pub struct StudentTSpec {
     pub degrees_of_freedom: f64,
     /// Antithetic pairs: paths 2j and 2j+1 use (y, s) and (−y, s).
     pub antithetic: bool,
+    /// As `LognormalSpec::mean_estimation_months`.
+    #[serde(default)]
+    pub mean_estimation_months: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

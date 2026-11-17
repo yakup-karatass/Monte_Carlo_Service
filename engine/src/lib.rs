@@ -18,4 +18,4 @@ mod wasm;
 
 /// Engine version (ADR-011). Bump whenever numeric output can change
 /// (the V13 golden vectors fail when it must).
-pub const ENGINE_VERSION: &str = "0.2.0";
+pub const ENGINE_VERSION: &str = "0.3.0";

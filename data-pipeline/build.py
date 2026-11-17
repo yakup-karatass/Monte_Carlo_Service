@@ -3,7 +3,8 @@
 Usage (from data-pipeline/):
     python build.py fetch                                  # download raw files into raw/<today>[-n]/
     python build.py build [--recipe NAME] [--raw DIR]      # build one snapshot + manifest into ../app/public/data/
-    python build.py all                                    # fetch, then build the default recipes
+    python build.py all                                    # fetch, then build the default recipes and presets
+    python build.py presets [--snapshot ID]                # beginner presets from a bundled snapshot (D8)
 Recipes (mcdata/recipes.py): monthend (default lineage, current), long (long-history lineage),
 shiller-average (iteration 1, kept so the old snapshots can be rebuilt).
 """
@@ -16,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from mcdata import checks, fetch, snapshot, transform
+from mcdata import checks, fetch, presets, snapshot, transform
 from mcdata.recipes import RECIPES, Recipe
 from mcdata.sources import SOURCES
 
@@ -26,6 +27,7 @@ LICENSES = HERE / "licenses"
 OUT = HERE.parent / "app" / "public" / "data"
 LINEAGE_FILE = HERE / "lineage.json"  # snapshotId -> lineage (pipeline-side; not shipped)
 DEFAULT_RECIPES = ["monthend", "long"]
+DEFAULT_LINEAGE = "long-history"  # its current snapshot gets `isDefault` in the manifest (iteration 3, D7)
 WINDOW_HORIZONS = (10, 20, 30)
 
 
@@ -122,16 +124,48 @@ def build(raw_dir: Path, recipe: Recipe, created: str | None) -> int:
         "status": "current",
         "description": recipe.description.format(start=months[0], end=months[-1]),
     }
+    old = next((e for e in manifest if e["snapshotId"] == entry["snapshotId"]), {})
+    if "presetsFile" in old:  # a rebuild of the same data keeps its presets link
+        entry["presetsFile"] = old["presetsFile"]
     manifest = snapshot.update_manifest(manifest, entry, supersede=same)
+    manifest = presets.mark_default(manifest, lineages, DEFAULT_LINEAGE)
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="ascii")
     LINEAGE_FILE.write_text(json.dumps(lineages, indent=2, sort_keys=True) + "\n", encoding="ascii")
     print(f"wrote {fname} ({len(data)} bytes, sha256 {checksum}) and manifest.json ({len(manifest)} entries)")
     return 0
 
 
+def build_presets(snapshot_id: str | None) -> int:
+    """Derive beginner presets (D8) from a bundled snapshot (default: the manifest's default one)."""
+    manifest_path = OUT / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    if snapshot_id is None:
+        defaults = [e["snapshotId"] for e in manifest if e.get("isDefault")]
+        if len(defaults) != 1:
+            sys.exit("manifest has no single default snapshot: pass --snapshot")
+        snapshot_id = defaults[0]
+    entry = next((e for e in manifest if e["snapshotId"] == snapshot_id), None)
+    if entry is None:
+        sys.exit(f"snapshot {snapshot_id} is not in the manifest")
+    raw = (OUT / entry["file"]).read_bytes()
+    if not snapshot.verify_checksum(raw):
+        sys.exit(f"{entry['file']} fails its checksum")
+    data, checksum = snapshot.serialize(presets.derive_presets(json.loads(raw)))
+    assert snapshot.verify_checksum(data)
+    fname = presets.presets_file_name(snapshot_id)
+    # Derived from an immutable snapshot by deterministic code: rewriting is safe; a change means the method changed.
+    old = (OUT / fname).read_bytes() if (OUT / fname).exists() else None
+    (OUT / fname).write_bytes(data)
+    manifest_path.write_text(json.dumps(presets.link_presets(manifest, snapshot_id), indent=2) + "\n", encoding="ascii")
+    note = "unchanged" if old == data else ("CHANGED" if old else "new")
+    print(f"wrote {fname} ({len(data)} bytes, sha256 {checksum}, {note}) and linked it in manifest.json")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["fetch", "build", "all"])
+    ap.add_argument("command", choices=["fetch", "build", "all", "presets"])
+    ap.add_argument("--snapshot", help="presets: snapshot id (default: the manifest's default snapshot)")
     ap.add_argument("--raw", type=Path, help="raw directory (default: latest in raw/)")
     ap.add_argument("--recipe", choices=sorted(RECIPES), action="append",
                     help=f"recipe to build (repeatable; default: {' '.join(DEFAULT_RECIPES)})")
@@ -145,7 +179,11 @@ def main() -> int:
         raw_dir = fetch.fetch_all(RAW, LICENSES, accept_changed=a.accept_changed)
     if a.command in ("build", "all"):
         raw_dir = raw_dir or latest_raw()
-        return max(build(raw_dir, RECIPES[name], a.date) for name in (a.recipe or DEFAULT_RECIPES))
+        status = max(build(raw_dir, RECIPES[name], a.date) for name in (a.recipe or DEFAULT_RECIPES))
+        if status or a.command == "build":
+            return status
+    if a.command in ("presets", "all"):
+        return build_presets(a.snapshot)
     return 0
 
 
