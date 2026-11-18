@@ -2,6 +2,7 @@ import { Field, Icon } from "../components/common";
 import { parseNumber } from "../lib/format";
 import { activeAssets, MAX_PORTFOLIOS, weightSum, weightsValid, type PortfolioDraft, type SourceAsset } from "./draft";
 import type { StepProps } from "./types";
+import { t } from "../i18n";
 
 function roundPct(x: number): string {
   return String(Math.round(x * 100) / 100);
@@ -45,7 +46,7 @@ export function PortfoliosStep({ draft, update, errors, show, from = 0 }: StepPr
   if (assets.length === 0)
     return (
       <div className="step-body">
-        <p>Choose or enter assets in the previous step first. Portfolios are built from those assets.</p>
+        <p>{t("Choose or enter assets in the previous step first. Portfolios are built from those assets.")}</p>
       </div>
     );
 
@@ -69,21 +70,20 @@ export function PortfoliosStep({ draft, update, errors, show, from = 0 }: StepPr
                 onClick={() => update((d) => ({ ...d, portfolios: d.portfolios.filter((_, j) => j !== i) }))}
                 aria-label={`Remove ${p.label || `portfolio ${i + 1}`}`}
               >
-                <Icon name="trash" /> Remove
-              </button>
+                <Icon name="trash" />{" "}{t("Remove")}</button>
             </div>
             <div style={{ maxWidth: 360, marginBottom: 16 }}>
-              <Field id={`portfolio-${i}-label`} label="Name" error={err(`portfolio-${i}-label`)}>
+              <Field id={`portfolio-${i}-label`} label={t("Name")} error={err(`portfolio-${i}-label`)}>
                 {(aria) => (
                   <input className="input" autoComplete="off" {...aria} value={p.label} onChange={(e) => setPortfolio(i, (x) => ({ ...x, label: e.target.value }))} />
                 )}
               </Field>
             </div>
             <fieldset className="choice-group">
-              <legend>Share of each asset</legend>
+              <legend>{t("Share of each asset")}</legend>
               <div className="weights">
                 {assets.map((a) => (
-                  <Field key={a.id} id={`portfolio-${i}-${a.id}`} label={a.label} error={err(`portfolio-${i}-${a.id}`)}>
+                  <Field key={a.id} id={`portfolio-${i}-${a.id}`} label={t(a.label)} error={err(`portfolio-${i}-${a.id}`)}>
                     {(aria) => (
                       <div className="input-affix">
                         <input
@@ -108,12 +108,10 @@ export function PortfoliosStep({ draft, update, errors, show, from = 0 }: StepPr
               </div>
               <span id={`portfolio-${i}-sum`} className={`sum-status ${ok ? "ok" : "bad"}`} aria-live="polite" data-testid={`sum-${i}`}>
                 <Icon name={ok ? "check" : "alert"} size={16} />
-                {ok ? "Adds up to 100%" : `Adds up to ${Math.round(sum * 100) / 100}%. It must be 100%.`}
+                {ok ? t("Adds up to 100%") : `Adds up to ${Math.round(sum * 100) / 100}%. It must be 100%.`}
               </span>
               {!ok && (
-                <button type="button" className="btn btn-ghost" onClick={() => setPortfolio(i, (x) => normaliseWeights(x, assets))}>
-                  Scale to 100%
-                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => setPortfolio(i, (x) => normaliseWeights(x, assets))}>{t("Scale to 100%")}</button>
               )}
             </div>
             {show && errors[`portfolio-${i}-sum`] && (
@@ -126,9 +124,9 @@ export function PortfoliosStep({ draft, update, errors, show, from = 0 }: StepPr
       })}
       <div className="btn-row">
         <button type="button" className="btn btn-secondary" onClick={addPortfolio} disabled={draft.portfolios.length >= MAX_PORTFOLIOS}>
-          <Icon name="plus" /> {from > 0 ? "Add a mix to compare" : "Add a portfolio"}
+          <Icon name="plus" /> {from > 0 ? t("Add a mix to compare") : t("Add a portfolio")}
         </button>
-        <span className="small muted">Up to {MAX_PORTFOLIOS} {from > 0 ? "mixes, shown side by side in the results" : "portfolios"}.</span>
+        <span className="small muted">{t("Up to")}{" "}{MAX_PORTFOLIOS} {from > 0 ? t("mixes, shown side by side in the results") : "portfolios"}.</span>
       </div>
     </div>
   );

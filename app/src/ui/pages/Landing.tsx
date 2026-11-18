@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { href } from "../router";
 import { drawHeroFan } from "../charts/heroFan";
+import { t } from "../i18n";
 
 /**
  * Fan of simulated paths behind the hero. Decorative. Drawn completely in one synchronous pass
@@ -59,15 +60,10 @@ export function Landing() {
         <FanCanvas />
         <div className="wrap hero-content">
           <div className="hero-text">
-            <h1 id="hero-title">See the range of outcomes before you invest.</h1>
-            <p className="lede">
-              Describe a savings plan and the portfolios you are weighing. RiskLens simulates 100,000 possible futures and
-              shows how likely the plan is to reach your goal, how bad it could get, and how sure that answer is.
-            </p>
+            <h1 id="hero-title">{t("See the range of outcomes before you invest.")}</h1>
+            <p className="lede">{t("Describe a savings plan and the portfolios you are weighing. RiskLens simulates 100,000 possible futures and shows how likely the plan is to reach your goal, how bad it could get, and how sure that answer is.")}</p>
             <div className="btn-row">
-              <a className="btn btn-primary btn-lg" href={href("plan")}>
-                Try it
-              </a>
+              <a className="btn btn-primary btn-lg" href={href("plan")}>{t("Try it")}</a>
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -76,37 +72,32 @@ export function Landing() {
                   target?.scrollIntoView({ behavior: "smooth", block: "start" });
                   target?.focus({ preventScroll: true });
                 }}
-              >
-                How it works
-              </button>
+              >{t("How it works")}</button>
             </div>
-            <p className="fact-line">Free, no signup. The simulation runs on your device; nothing you enter leaves it.</p>
+            <p className="fact-line">{t("Free, no signup. The simulation runs on your device; nothing you enter leaves it.")}</p>
           </div>
         </div>
       </section>
 
       <section className="explain" id="how-it-works" aria-labelledby="how-title">
         <div className="wrap">
-          <h2 id="how-title" tabIndex={-1}>What a Monte Carlo simulation does</h2>
-          <p className="muted">
-            A single projected return hides how wide the range of outcomes is. A Monte Carlo simulation replaces that one number
-            with many plausible futures.
-          </p>
+          <h2 id="how-title" tabIndex={-1}>{t("What a Monte Carlo simulation does")}</h2>
+          <p className="muted">{t("A single projected return hides how wide the range of outcomes is. A Monte Carlo simulation replaces that one number with many plausible futures.")}</p>
           <ol className="explain-grid" style={{ listStyle: "none", padding: 0 }}>
             <li className="explain-step">
-              <span className="step-no">Step 1</span>
-              <h3>Describe the plan</h3>
-              <p>Starting amount, monthly contribution, time horizon, a goal, and the assets you would hold, with your own return assumptions or historical data.</p>
+              <span className="step-no">{t("Step 1")}</span>
+              <h3>{t("Describe the plan")}</h3>
+              <p>{t("Starting amount, monthly contribution, time horizon, a goal, and the assets you would hold, with your own return assumptions or historical data.")}</p>
             </li>
             <li className="explain-step">
-              <span className="step-no">Step 2</span>
-              <h3>Draw many futures</h3>
-              <p>The simulator draws 100,000 sequences of monthly returns from a return model and plays the plan through each one, month by month.</p>
+              <span className="step-no">{t("Step 2")}</span>
+              <h3>{t("Draw many futures")}</h3>
+              <p>{t("The simulator draws 100,000 sequences of monthly returns from a return model and plays the plan through each one, month by month.")}</p>
             </li>
             <li className="explain-step">
-              <span className="step-no">Step 3</span>
-              <h3>Read the spread</h3>
-              <p>You see the share of futures that reach the goal, how low the bad cases go, and an interval that shows how precise the estimate is.</p>
+              <span className="step-no">{t("Step 3")}</span>
+              <h3>{t("Read the spread")}</h3>
+              <p>{t("You see the share of futures that reach the goal, how low the bad cases go, and an interval that shows how precise the estimate is.")}</p>
             </li>
           </ol>
         </div>
@@ -114,31 +105,26 @@ export function Landing() {
 
       <section className="trust" aria-labelledby="trust-title">
         <div className="wrap">
-          <h2 id="trust-title">Numbers you can check</h2>
+          <h2 id="trust-title">{t("Numbers you can check")}</h2>
           <ul className="trust-list">
             <li>
-              <strong>Every figure has an interval</strong>
-              <span>Each probability comes with the range the simulation supports, and a note that the range covers simulation error only.</span>
+              <strong>{t("Every figure has an interval")}</strong>
+              <span>{t("Each probability comes with the range the simulation supports, and a note that the range covers simulation error only.")}</span>
             </li>
             <li>
-              <strong>Four return models, side by side</strong>
-              <span>
-                Smooth returns, fat tails, a bootstrap of real past months and a replay of real past periods. A model agreement
-                panel shows how much the answer moves when the return model changes.
-              </span>
+              <strong>{t("Four return models, side by side")}</strong>
+              <span>{t("Smooth returns, fat tails, a bootstrap of real past months and a replay of real past periods. A model agreement panel shows how much the answer moves when the return model changes.")}</span>
             </li>
             <li>
-              <strong>Assumptions on the same page</strong>
-              <span>The model, data source and license, fees, inflation and rebalancing sit next to every result.</span>
+              <strong>{t("Assumptions on the same page")}</strong>
+              <span>{t("The model, data source and license, fees, inflation and rebalancing sit next to every result.")}</span>
             </li>
             <li>
-              <strong>Reproducible results</strong>
-              <span>Each run records its seed, engine version and a fingerprint, so the same inputs give the same numbers.</span>
+              <strong>{t("Reproducible results")}</strong>
+              <span>{t("Each run records its seed, engine version and a fingerprint, so the same inputs give the same numbers.")}</span>
             </li>
           </ul>
-          <p className="small muted" style={{ marginTop: 24 }}>
-            Educational simulation. Results are hypothetical and depend on the assumptions you enter. This is not investment advice.
-          </p>
+          <p className="small muted" style={{ marginTop: 24 }}>{t("Educational simulation. Results are hypothetical and depend on the assumptions you enter. This is not investment advice.")}</p>
         </div>
       </section>
     </>

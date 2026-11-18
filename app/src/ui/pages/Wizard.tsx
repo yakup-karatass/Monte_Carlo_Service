@@ -3,13 +3,14 @@ import { useAppState } from "../state/AppState";
 import { data, simulation } from "../services";
 import { navigate } from "../router";
 import { Icon, Notice } from "../components/common";
-import { formatInt, formatMoney, parseNumber } from "../lib/format";
+import { formatInt, formatMoney, parseNumber, formatPct } from "../lib/format";
 import { MODEL_NAMES } from "../lib/wording";
 import { activeAssets, STEPS, stepErrors, stepWarnings, toRunRequest, type StepId, type WizardDraft } from "../wizard/draft";
 import { reconcile } from "../wizard/reconcile";
 import { PlanStep } from "../wizard/PlanStep";
 import { InvestStep, type PresetStatus } from "../wizard/InvestStep";
 import type { StepProps } from "../wizard/types";
+import { getLang, t } from "../i18n";
 
 const INTROS: Record<StepId, string> = {
   plan: "Start with the money: what you have now, what you add each month, for how long, and what you are aiming for.",
@@ -111,10 +112,10 @@ export function Wizard() {
     <div className="page">
       <div className="wrap">
         <div className="page-head">
-          <h1>Plan a simulation</h1>
+          <h1>{t("Plan a simulation")}</h1>
         </div>
         <div className="wizard">
-          <nav className="stepper" aria-label="Steps">
+          <nav className="stepper" aria-label={t("Steps")}>
             <ol>
               {STEPS.map((s, i) => (
                 <li key={s.id}>
@@ -124,8 +125,8 @@ export function Wizard() {
                     className={[visited.has(s.id) && s.id !== step && i < index ? "done" : "", stepHasErrors(s.id) ? "has-error" : ""].join(" ")}
                     onClick={() => go(s.id)}
                   >
-                    {s.title}
-                    {stepHasErrors(s.id) && <span className="visually-hidden"> (has errors)</span>}
+                    {t(s.title)}
+                    {stepHasErrors(s.id) && <span className="visually-hidden">{" "}{t("(has errors)")}</span>}
                   </button>
                 </li>
               ))}
@@ -133,17 +134,15 @@ export function Wizard() {
           </nav>
           <div className="step-panel">
             <h2 ref={headingRef} tabIndex={-1} style={{ outline: "none" }}>
-              <span className="visually-hidden">
-                Step {index + 1} of {STEPS.length}:{" "}
-              </span>
-              {STEPS[index]!.title}
+              <span className="visually-hidden">{t("Step {n} of {total}:", { n: index + 1, total: STEPS.length })}{" "}</span>
+              {t(STEPS[index]!.title)}
             </h2>
-            <p className="step-intro">{INTROS[step]}</p>
+            <p className="step-intro">{t(INTROS[step])}</p>
 
             {show && errorList.length > 0 && (
               <div className="error-summary" ref={summaryRef} tabIndex={-1} role="alert" style={{ marginBottom: 24 }}>
                 <h3>
-                  {errorList.length === 1 ? "One thing to fix before you continue" : `${errorList.length} things to fix before you continue`}
+                  {errorList.length === 1 ? t("One thing to fix before you continue") : `${errorList.length} things to fix before you continue`}
                 </h3>
                 <ul>
                   {errorList.map(([k, msg]) => (
@@ -172,11 +171,8 @@ export function Wizard() {
 
             {step !== "review" && (
               <div className="step-nav">
-                <button type="button" className="btn btn-secondary" onClick={() => index > 0 && go(STEPS[index - 1]!.id)} disabled={index === 0}>
-                  Back
-                </button>
-                <button type="button" className="btn btn-primary" onClick={next}>
-                  Continue to {STEPS[index + 1]!.title.toLowerCase()}
+                <button type="button" className="btn btn-secondary" onClick={() => index > 0 && go(STEPS[index - 1]!.id)} disabled={index === 0}>{t("Back")}</button>
+                <button type="button" className="btn btn-primary" onClick={next}>{t("Continue to {step}", { step: t(STEPS[index + 1]!.title).toLocaleLowerCase(getLang() === "tr" ? "tr-TR" : "en-US") })}
                 </button>
               </div>
             )}
@@ -207,23 +203,27 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
   const money = (s: string) => formatMoney(parseNumber(s) ?? 0, draft.currency);
   const dataText =
     draft.dataMode === "preset"
-      ? `${LEVEL_TITLES[draft.presetLevel]} range, with returns in today's money: ${draft.presets?.method ?? "historical market data"}. ${draft.presets?.disclosure ?? "Based on US history only; other markets differ."}`
+      ? t("{level} range, with returns in today's money: {method}. {disclosure}", {
+          level: t(LEVEL_TITLES[draft.presetLevel]),
+          method: t(draft.presets?.method ?? "historical market data"),
+          disclosure: t(draft.presets?.disclosure ?? "Based on US history only; other markets differ."),
+        })
       : draft.dataMode === "assumptions"
-        ? `Your own numbers for ${assets.map((a) => a.label).join(", ")}`
+        ? t("Your own numbers for {assets}", { assets: assets.map((a) => t(a.label)).join(", ") })
         : draft.dataMode === "snapshot"
-          ? `Real US history, data snapshot ${draft.snapshotId || "(none chosen)"}`
-          : `Uploaded file ${draft.upload?.fileName ?? "(none)"}`;
+          ? t("Real US history, data snapshot {id}", { id: draft.snapshotId || t("(none chosen)") })
+          : t("Uploaded file {name}", { name: draft.upload?.fileName ?? t("(none)") });
   const mixText = (p: WizardDraft["portfolios"][number]) =>
     assets
-      .map((a) => `${p.weights[a.id] ?? 0}% ${a.label.toLowerCase()}`)
-      .filter((t) => !/^0(\.0*)?%/.test(t))
+      .filter((a) => (parseNumber(p.weights[a.id] ?? "0") ?? 0) !== 0)
+      .map((a) => `${formatPct((parseNumber(p.weights[a.id] ?? "0") ?? 0) / 100, 0)} ${t(a.label).toLocaleLowerCase(getLang() === "tr" ? "tr-TR" : "en-US")}`)
       .join(", ");
 
   return (
     <div className="step-body">
       {errorList.length > 0 && (
         <div className="error-summary" role="alert">
-          <h3>Some inputs need attention before the simulation can run</h3>
+          <h3>{t("Some inputs need attention before the simulation can run")}</h3>
           <ul>
             {errorList.map(([k, msg]) => (
               <li key={k}>
@@ -241,7 +241,7 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
       )}
       {engineErrors.length > 0 && (
         <Notice kind="error">
-          <p>The simulation rejected these inputs:</p>
+          <p>{t("The simulation rejected these inputs:")}</p>
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
             {engineErrors.map((e) => (
               <li key={e}>{e}</li>
@@ -250,54 +250,51 @@ function Review({ draft, onEdit, onRun }: { draft: WizardDraft; onEdit: (s: Step
         </Notice>
       )}
       <dl className="review-list">
-        <dt>Start with</dt>
+        <dt>{t("Start with")}</dt>
         <dd>{money(draft.initialAmount)}</dd>
-        <dt>Each month</dt>
+        <dt>{t("Each month")}</dt>
         <dd>
           {money(draft.monthlyContribution)}
-          {(parseNumber(draft.contributionGrowthPct) ?? 0) !== 0 ? `, rising ${draft.contributionGrowthPct}% a year` : ""}
+          {(parseNumber(draft.contributionGrowthPct) ?? 0) !== 0 ? t(", rising {pct} a year", { pct: formatPct((parseNumber(draft.contributionGrowthPct) ?? 0) / 100, 1) }) : ""}
         </dd>
-        <dt>For</dt>
-        <dd>{draft.horizonYears} years</dd>
-        <dt>Goal</dt>
-        <dd>{goal ? `${formatMoney(goal, draft.currency)}${draft.inflationAdjusted ? " in today's money" : ""}` : "None"}</dd>
-        <dt>Markets</dt>
+        <dt>{t("For")}</dt>
+        <dd>{t("{n} years", { n: draft.horizonYears })}</dd>
+        <dt>{t("Goal")}</dt>
+        <dd>{goal ? `${formatMoney(goal, draft.currency)}${draft.inflationAdjusted ? t(" in today's money") : ""}` : t("None")}</dd>
+        <dt>{t("Markets")}</dt>
         <dd>{dataText}</dd>
-        <dt>{draft.portfolios.length > 1 ? "Mixes" : "Your mix"}</dt>
+        <dt>{draft.portfolios.length > 1 ? t("Mixes") : t("Your mix")}</dt>
         <dd>
           {draft.portfolios.length > 1 ? draft.portfolios.map((p) => `${p.label}: ${mixText(p)}`).join("; ") : mixText(draft.portfolios[0]!)}
         </dd>
       </dl>
       <details className="review-more">
-        <summary>Advanced settings used</summary>
+        <summary>{t("Advanced settings used")}</summary>
         <dl className="review-list">
-          <dt>Fees</dt>
-          <dd>{draft.annualFeePct}% a year</dd>
-          <dt>Inflation</dt>
-          <dd>{draft.inflationAdjusted ? "Taken out (results in today's money)" : "Not taken out"}</dd>
-          <dt>Rebalancing</dt>
-          <dd>{draft.rebalancing === "none" ? "Never" : draft.rebalancing === "yearly" ? "Once a year" : "Every month"}</dd>
-          <dt>Models</dt>
+          <dt>{t("Fees")}</dt>
+          <dd>{t("{pct} a year", { pct: formatPct((parseNumber(draft.annualFeePct) ?? 0) / 100, 2) })}</dd>
+          <dt>{t("Inflation")}</dt>
+          <dd>{draft.inflationAdjusted ? t("Taken out (results in today's money)") : t("Not taken out")}</dd>
+          <dt>{t("Rebalancing")}</dt>
+          <dd>{draft.rebalancing === "none" ? t("Never") : draft.rebalancing === "yearly" ? t("Once a year") : t("Every month")}</dd>
+          <dt>{t("Models")}</dt>
           <dd>
-            {draft.modelsAuto ? "Chosen for you: " : ""}
-            {draft.models.map((m) => MODEL_NAMES[m]).join(", ")}
+            {draft.modelsAuto ? t("Chosen for you: ") : ""}
+            {draft.models.map((m) => t(MODEL_NAMES[m])).join(", ")}
           </dd>
-          <dt>Simulated futures</dt>
-          <dd>{formatInt(draft.pathCount)} per mix and model</dd>
+          <dt>{t("Simulated futures")}</dt>
+          <dd>{t("{n} per mix and model", { n: formatInt(draft.pathCount) })}</dd>
         </dl>
       </details>
       <div className="step-nav">
-        <button type="button" className="btn btn-secondary" onClick={() => onEdit("invest")}>
-          Back
-        </button>
+        <button type="button" className="btn btn-secondary" onClick={() => onEdit("invest")}>{t("Back")}</button>
         <button
           type="button"
           className="btn btn-primary btn-lg"
           disabled={!request || engineErrors.length > 0}
           onClick={() => request && onRun(request)}
         >
-          <Icon name="check" /> Run the simulation
-        </button>
+          <Icon name="check" />{" "}{t("Run the simulation")}</button>
       </div>
     </div>
   );

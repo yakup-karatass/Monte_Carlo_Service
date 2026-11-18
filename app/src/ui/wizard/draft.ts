@@ -4,6 +4,7 @@
 import type { AssetId, ModelId, PresetLevel, PresetSet, RunRequest, TemplateId } from "../../contracts/types";
 import { parseNumber } from "../lib/format";
 import { cholesky } from "../lib/stats";
+import { t } from "../i18n";
 
 /** "preset" = the beginner path: cautious/middle/hopeful ranges (iteration 3, D5/D8), sent as a normal assumptions DataSource. */
 export type DataMode = "preset" | "assumptions" | "snapshot" | "upload";
@@ -203,77 +204,77 @@ export function stepErrors(d: WizardDraft, group: ErrorGroup): Issues {
   const step = group;
   const inv = group === "invest" || group === "review";
   if (step === "plan" || step === "review") {
-    if (!/^[A-Z]{3}$/.test(d.currency)) e.currency = "Choose a currency.";
+    if (!/^[A-Z]{3}$/.test(d.currency)) e.currency = t("Choose a currency.");
     const init = num(d.initialAmount);
-    if (init === null) e.initialAmount = "Enter a starting amount, or 0.";
-    else if (init < 0) e.initialAmount = "The starting amount cannot be negative.";
+    if (init === null) e.initialAmount = t("Enter a starting amount, or 0.");
+    else if (init < 0) e.initialAmount = t("The starting amount cannot be negative.");
     const monthly = num(d.monthlyContribution);
-    if (monthly === null) e.monthlyContribution = "Enter a monthly amount, or 0.";
+    if (monthly === null) e.monthlyContribution = t("Enter a monthly amount, or 0.");
     if (init === 0 && monthly !== null && monthly <= 0)
-      e.monthlyContribution = "With nothing to start with, the plan needs a positive monthly contribution.";
+      e.monthlyContribution = t("With nothing to start with, the plan needs a positive monthly contribution.");
     const h = num(d.horizonYears);
-    if (h === null || !Number.isInteger(h) || h < 1 || h > 50) e.horizonYears = "Enter a whole number of years from 1 to 50.";
+    if (h === null || !Number.isInteger(h) || h < 1 || h > 50) e.horizonYears = t("Enter a whole number of years from 1 to 50.");
     const goal = num(d.goalAmount);
-    if (d.template === "goal" && (goal === null || goal <= 0)) e.goalAmount = "Enter the amount you want to reach.";
-    else if (d.goalAmount.trim() !== "" && (goal === null || goal <= 0)) e.goalAmount = "Enter a positive amount, or leave it empty.";
+    if (d.template === "goal" && (goal === null || goal <= 0)) e.goalAmount = t("Enter the amount you want to reach.");
+    else if (d.goalAmount.trim() !== "" && (goal === null || goal <= 0)) e.goalAmount = t("Enter a positive amount, or leave it empty.");
   }
   if (step === "assets" || inv) {
     if (d.dataMode === "preset") {
-      if (!d.presets) e.presets = "The ranges have not loaded yet. Try again, or enter your own numbers under Advanced.";
+      if (!d.presets) e.presets = t("The ranges have not loaded yet. Try again, or enter your own numbers under Advanced.");
     } else if (d.dataMode === "assumptions") {
-      if (d.assets.length === 0) e.assets = "Add at least one asset.";
+      if (d.assets.length === 0) e.assets = t("Add at least one asset.");
       const ids = new Set<string>();
       d.assets.forEach((a, i) => {
         const key = a.label.trim().toLowerCase();
-        if (!key) e[`asset-${i}-label`] = "Give this asset a name.";
-        else if (ids.has(key)) e[`asset-${i}-label`] = "Two assets have the same name.";
+        if (!key) e[`asset-${i}-label`] = t("Give this asset a name.");
+        else if (ids.has(key)) e[`asset-${i}-label`] = t("Two assets have the same name.");
         ids.add(key);
         const r = num(a.expectedReturnPct);
-        if (r === null) e[`asset-${i}-return`] = "Enter an expected yearly return in %.";
-        else if (r <= -50 || r > 50) e[`asset-${i}-return`] = "Use a value between -50% and 50%.";
+        if (r === null) e[`asset-${i}-return`] = t("Enter an expected yearly return in %.");
+        else if (r <= -50 || r > 50) e[`asset-${i}-return`] = t("Use a value between -50% and 50%.");
         const v = num(a.volatilityPct);
-        if (v === null) e[`asset-${i}-vol`] = "Enter a yearly volatility in %.";
-        else if (v < 0 || v > 100) e[`asset-${i}-vol`] = "Use a value between 0% and 100%.";
+        if (v === null) e[`asset-${i}-vol`] = t("Enter a yearly volatility in %.");
+        else if (v < 0 || v > 100) e[`asset-${i}-vol`] = t("Use a value between 0% and 100%.");
       });
       const corr = correlationMatrix(d);
       if (!corr.ok) e.correlation = corr.error;
     } else if (d.dataMode === "snapshot") {
-      if (!d.snapshotId) e.snapshot = "Choose a data snapshot.";
+      if (!d.snapshotId) e.snapshot = t("Choose a data snapshot.");
     } else if (!d.upload) {
-      e.upload = "Upload a CSV file of monthly returns.";
+      e.upload = t("Upload a CSV file of monthly returns.");
     }
   }
   if (step === "portfolios" || inv) {
     const assets = activeAssets(d);
-    if (d.portfolios.length === 0) e.portfolios = "Add at least one portfolio.";
+    if (d.portfolios.length === 0) e.portfolios = t("Add at least one portfolio.");
     const labels = new Set<string>();
     d.portfolios.forEach((p, i) => {
-      if (!p.label.trim()) e[`portfolio-${i}-label`] = "Give this portfolio a name.";
-      else if (labels.has(p.label.trim().toLowerCase())) e[`portfolio-${i}-label`] = "Two portfolios have the same name.";
+      if (!p.label.trim()) e[`portfolio-${i}-label`] = t("Give this portfolio a name.");
+      else if (labels.has(p.label.trim().toLowerCase())) e[`portfolio-${i}-label`] = t("Two portfolios have the same name.");
       labels.add(p.label.trim().toLowerCase());
       for (const a of assets) {
         const w = num(p.weights[a.id] ?? "0");
-        if (w === null || w < 0 || w > 100) e[`portfolio-${i}-${a.id}`] = "Use 0 to 100.";
+        if (w === null || w < 0 || w > 100) e[`portfolio-${i}-${a.id}`] = t("Use 0 to 100.");
       }
       if (!weightsValid(p, assets)) {
-        e[`portfolio-${i}-sum`] = `The weights add up to ${formatSum(weightSum(p, assets))}. They must add up to 100%.`;
+        e[`portfolio-${i}-sum`] = t("The weights add up to {sum}. They must add up to 100%.", { sum: formatSum(weightSum(p, assets)) });
       }
     });
   }
   if (step === "options" || inv) {
     const growth = num(d.contributionGrowthPct.trim() === "" ? "0" : d.contributionGrowthPct);
     if (growth === null || growth < -50 || growth > 100)
-      e.contributionGrowthPct = "Use a yearly change between -50% and 100%, or 0 for a fixed amount.";
+      e.contributionGrowthPct = t("Use a yearly change between -50% and 100%, or 0 for a fixed amount.");
     const fee = num(d.annualFeePct);
-    if (fee === null || fee < 0 || fee > 5) e.annualFeePct = "Use a yearly fee between 0% and 5%.";
+    if (fee === null || fee < 0 || fee > 5) e.annualFeePct = t("Use a yearly fee between 0% and 5%.");
     if (d.inflationAdjusted && !sourceHasInflation(d) && d.dataMode !== "preset") {
       const inf = num(d.inflationPct);
-      if (inf === null || inf < -5 || inf > 20) e.inflationPct = "Use a yearly inflation rate between -5% and 20%.";
+      if (inf === null || inf < -5 || inf > 20) e.inflationPct = t("Use a yearly inflation rate between -5% and 20%.");
     }
-    if (d.models.length === 0) e.models = "Choose at least one model.";
+    if (d.models.length === 0) e.models = t("Choose at least one model.");
     if (d.models.some((m) => HISTORICAL_MODEL_IDS.includes(m)) && !historicalAvailable(d))
-      e.models = "The historical bootstrap and the historical replay need historical data. Choose real US history or upload a CSV under Advanced.";
-    if (d.seed.trim() !== "" && !/^\d{1,20}$/.test(d.seed.trim())) e.seed = "A seed is a whole number (digits only), or leave it empty.";
+      e.models = t("The historical bootstrap and the historical replay need historical data. Choose real US history or upload a CSV under Advanced.");
+    if (d.seed.trim() !== "" && !/^\d{1,20}$/.test(d.seed.trim())) e.seed = t("A seed is a whole number (digits only), or leave it empty.");
   }
   return e;
 }
@@ -293,11 +294,11 @@ export function stepWarnings(d: WizardDraft, group: ErrorGroup): Issues {
         const r = num(a.expectedReturnPct);
         const v = num(a.volatilityPct);
         if (r !== null && r > 12)
-          w[`asset-${i}-return`] = "Above 12% a year is high for a broad asset class over long periods. Check your source.";
-        else if (r !== null && r < 0) w[`asset-${i}-return`] = "A negative expected return means the asset is expected to lose value.";
-        if (v !== null && v > 35) w[`asset-${i}-vol`] = "Above 35% a year is very volatile for a broad asset class.";
+          w[`asset-${i}-return`] = t("Above 12% a year is high for a broad asset class over long periods. Check your source.");
+        else if (r !== null && r < 0) w[`asset-${i}-return`] = t("A negative expected return means the asset is expected to lose value.");
+        if (v !== null && v > 35) w[`asset-${i}-vol`] = t("Above 35% a year is very volatile for a broad asset class.");
         else if (v !== null && r !== null && v < 2 && r > 4)
-          w[`asset-${i}-vol`] = "A high return with almost no volatility is rare. Check both numbers.";
+          w[`asset-${i}-vol`] = t("A high return with almost no volatility is rare. Check both numbers.");
       });
     }
     if (d.dataMode === "upload" && d.upload) d.upload.warnings.forEach((msg, i) => (w[`upload-${i}`] = msg));
@@ -308,12 +309,12 @@ export function stepWarnings(d: WizardDraft, group: ErrorGroup): Issues {
     const monthly = num(d.monthlyContribution) ?? 0;
     const h = num(d.horizonYears) ?? 0;
     if (goal !== null && goal > 0 && goal <= init + Math.max(monthly, 0) * 12 * h)
-      w.goalAmount = "The goal is no more than what you put in. Most paths may reach it even with low returns.";
+      w.goalAmount = t("The goal is no more than what you put in. Most paths may reach it even with low returns.");
   }
   if (step === "options" || inv) {
     const growth = num(d.contributionGrowthPct);
     if (growth !== null && growth > 10)
-      w.contributionGrowthPct = "Above 10% a year, the monthly amount doubles in under 8 years. Check that this is what you mean.";
+      w.contributionGrowthPct = t("Above 10% a year, the monthly amount doubles in under 8 years. Check that this is what you mean.");
   }
   return w;
 }
@@ -329,7 +330,7 @@ export function correlationMatrix(d: WizardDraft): { ok: true; matrix: number[][
         continue;
       }
       const v = num(d.correlation[i]?.[j] ?? "0");
-      if (v === null || v < -1 || v > 1) return { ok: false, error: "Each correlation must be a number from -1 to 1." };
+      if (v === null || v < -1 || v > 1) return { ok: false, error: t("Each correlation must be a number from -1 to 1.") };
       m[i]!.push(v);
     }
   }
@@ -337,7 +338,7 @@ export function correlationMatrix(d: WizardDraft): { ok: true; matrix: number[][
     return {
       ok: false,
       error:
-        "These correlations cannot all be true at the same time. Move the most extreme values closer to 0.",
+        t("These correlations cannot all be true at the same time. Move the most extreme values closer to 0."),
     };
   return { ok: true, matrix: m };
 }

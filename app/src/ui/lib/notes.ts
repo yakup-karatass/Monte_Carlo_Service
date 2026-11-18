@@ -13,7 +13,7 @@ export interface SplitNotes {
 const DEMO_ENGINE = /^Demo engine:/;
 const NOT_RUN = /was not run/;
 
-/** Development-only data as one plain sentence, or null when the run uses none. */
+/** Development-only data as one plain sentence (English source; render with tNote), or null when the run uses none. */
 export function devOnlyNote(request: RunRequest, snapshot: Snapshot | null): string | null {
   if (request.data.kind === "snapshot" && snapshot) {
     const dev = snapshot.assets.filter((a) => a.licenseStatus === "development-only").map((a) => a.label);

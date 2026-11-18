@@ -7,6 +7,7 @@ import { Notice } from "../components/common";
 import { formatMoney } from "../lib/format";
 import { fromRunRequest } from "../wizard/draft";
 import { reconcile } from "../wizard/reconcile";
+import { t } from "../i18n";
 
 type Load = { state: "loading" } | { state: "error"; message: string } | { state: "ok"; items: SavedScenario[] };
 
@@ -40,7 +41,7 @@ export function Saved() {
         const list = await data.listSnapshots();
         const entry = list.find((e) => e.snapshotId === src.snapshotId);
         if (entry) draft = { ...draft, snapshotAssets: entry.assets };
-        else setMessage(`The snapshot ${src.snapshotId} is no longer listed. Choose another data source in the planner.`);
+        else setMessage(t("The snapshot {id} is no longer listed. Choose another data source in the planner.", { id: src.snapshotId }));
       } catch {
         setMessage("The list of data snapshots could not be loaded.");
       }
@@ -58,7 +59,7 @@ export function Saved() {
             warnings: [],
           },
         };
-      else setMessage(`This scenario used the file ${src.fileName}. Upload it again in the planner (What you invest in, Advanced) to run it.`);
+      else setMessage(t("This scenario used the file {name}. Upload it again in the planner (What you invest in, Advanced) to run it.", { name: src.fileName }));
     }
     setDraft(reconcile(draft));
     navigate("plan");
@@ -73,10 +74,8 @@ export function Saved() {
     <div className="page">
       <div className="wrap">
         <div className="page-head">
-          <h1>Saved scenarios</h1>
-          <p>
-            Scenarios store the inputs and seed, not the results. Running one again recomputes it.
-            {persistent === false && " Storage is not available in this browser, so this list lasts until you close the tab."}
+          <h1>{t("Saved scenarios")}</h1>
+          <p>{t("Scenarios store the inputs and seed, not the results. Running one again recomputes it.")}{persistent === false && t(" Storage is not available in this browser, so this list lasts until you close the tab.")}
           </p>
         </div>
         {message && (
@@ -86,18 +85,16 @@ export function Saved() {
             </Notice>
           </div>
         )}
-        {load.state === "loading" && <p role="status">Loading saved scenarios…</p>}
+        {load.state === "loading" && <p role="status">{t("Loading saved scenarios…")}</p>}
         {load.state === "error" && (
           <Notice kind="error">
-            <p>Saved scenarios could not be read: {load.message}</p>
+            <p>{t("Saved scenarios could not be read:")}{" "}{load.message}</p>
           </Notice>
         )}
         {load.state === "ok" && load.items.length === 0 && (
           <div className="empty">
-            <p>No saved scenarios yet. After a run, use "Save scenario" at the bottom of the results to keep its inputs here.</p>
-            <a className="btn btn-primary" href={href("plan")}>
-              Plan a simulation
-            </a>
+            <p>{t("No saved scenarios yet. After a run, use \"Save scenario\" at the bottom of the results to keep its inputs here.")}</p>
+            <a className="btn btn-primary" href={href("plan")}>{t("Plan a simulation")}</a>
           </div>
         )}
         {load.state === "ok" && load.items.length > 0 && (
@@ -109,19 +106,14 @@ export function Saved() {
                 <li className="saved-item" key={s.id}>
                   <div>
                     <h2 className="saved-name">{s.name}</h2>
-                    <p className="small muted">
-                      Saved {new Date(s.savedAt).toLocaleString()}. {r.horizonYears} years,{" "}
+                    <p className="small muted">{t("Saved")}{" "}{new Date(s.savedAt).toLocaleString()}. {r.horizonYears}{" "}{t("years,")}{" "}
                       {r.portfolios.map((p) => p.label).join(", ")}
                       {r.goalAmount !== undefined ? `, goal ${formatMoney(r.goalAmount, r.currency)}` : ""}.
                     </p>
                   </div>
                   <div className="btn-row">
-                    <button type="button" className="btn btn-primary" onClick={() => runAgain(s)} disabled={needsFile} aria-describedby={needsFile ? `${s.id}-file` : undefined}>
-                      Run again
-                    </button>
-                    <button type="button" className="btn btn-secondary" onClick={() => void openInPlanner(s)}>
-                      Open in planner
-                    </button>
+                    <button type="button" className="btn btn-primary" onClick={() => runAgain(s)} disabled={needsFile} aria-describedby={needsFile ? `${s.id}-file` : undefined}>{t("Run again")}</button>
+                    <button type="button" className="btn btn-secondary" onClick={() => void openInPlanner(s)}>{t("Open in planner")}</button>
                     {confirming === s.id ? (
                       <>
                         <button
@@ -131,23 +123,15 @@ export function Saved() {
                             void scenarioStore.remove(s.id).then(refresh);
                             setConfirming(null);
                           }}
-                        >
-                          Delete for good
-                        </button>
-                        <button type="button" className="btn btn-ghost" onClick={() => setConfirming(null)}>
-                          Keep it
-                        </button>
+                        >{t("Delete for good")}</button>
+                        <button type="button" className="btn btn-ghost" onClick={() => setConfirming(null)}>{t("Keep it")}</button>
                       </>
                     ) : (
-                      <button type="button" className="btn btn-ghost" onClick={() => setConfirming(s.id)} aria-label={`Delete ${s.name}`}>
-                        Delete
-                      </button>
+                      <button type="button" className="btn btn-ghost" onClick={() => setConfirming(s.id)} aria-label={`Delete ${s.name}`}>{t("Delete")}</button>
                     )}
                   </div>
                   {needsFile && (
-                    <p className="small muted" id={`${s.id}-file`} style={{ flexBasis: "100%" }}>
-                      Needs the file {r.data.kind === "upload" ? r.data.fileName : ""}. Open it in the planner and upload the file again.
-                    </p>
+                    <p className="small muted" id={`${s.id}-file`} style={{ flexBasis: "100%" }}>{t("Needs the file")}{" "}{r.data.kind === "upload" ? r.data.fileName : ""}{t(". Open it in the planner and upload the file again.")}</p>
                   )}
                 </li>
               );

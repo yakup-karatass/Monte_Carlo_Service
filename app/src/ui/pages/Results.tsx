@@ -3,7 +3,7 @@ import type { MetricSet, ModelId, RunRequest, RunResult } from "../../contracts/
 import { useAppState } from "../state/AppState";
 import { href, navigate } from "../router";
 import { Disclaimer, Icon, Notice, Term } from "../components/common";
-import { formatInt, formatMoney, formatPct } from "../lib/format";
+import { formatInt, formatMoney, formatNumber, formatPct } from "../lib/format";
 import {
   cvarText,
   drawdownText,
@@ -15,7 +15,7 @@ import {
   stressHeadline,
   worstFiveText,
 } from "../lib/wording";
-import { figureExplanations, INTERVAL_PLAIN, PAST_PERIODS, SIMULATED, STRESS_TEST_PLAIN } from "../lib/explain";
+import { figureExplanations, INTERVAL_PLAIN, PAST_PERIODS, SIMULATED, STRESS_TEST_PLAIN, studentTInfo } from "../lib/explain";
 import { Guide, LineKey } from "../results/Explain";
 import { FanChart } from "../charts/FanChart";
 import { Histogram } from "../charts/Histogram";
@@ -25,6 +25,9 @@ import { ModelAgreement } from "../results/ModelAgreement";
 import { AssumptionsCard } from "../results/AssumptionsCard";
 import { SaveScenario } from "../results/SaveScenario";
 import { LeversPanel } from "../results/Levers";
+import { getLang, t } from "../i18n";
+import { tx } from "../i18n/tx";
+import { tNote } from "../i18n/notes";
 
 export const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)"];
 
@@ -56,18 +59,14 @@ export function Results() {
       <div className="page">
         <div className="wrap">
           <div className="page-head">
-            <h1>Results</h1>
+            <h1>{t("Results")}</h1>
             <Disclaimer />
           </div>
           <div className="empty">
-            <p>There is no simulation yet. Describe a plan and run it, or open one of your saved scenarios.</p>
+            <p>{t("There is no simulation yet. Describe a plan and run it, or open one of your saved scenarios.")}</p>
             <div className="btn-row">
-              <a className="btn btn-primary" href={href("plan")}>
-                Plan a simulation
-              </a>
-              <a className="btn btn-secondary" href={href("saved")}>
-                Open saved scenarios
-              </a>
+              <a className="btn btn-primary" href={href("plan")}>{t("Plan a simulation")}</a>
+              <a className="btn btn-secondary" href={href("saved")}>{t("Open saved scenarios")}</a>
             </div>
           </div>
         </div>
@@ -125,31 +124,30 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
     <div className="page">
       <div className="wrap">
         <div className="page-head" style={{ marginBottom: 20 }}>
-          <h1>Results</h1>
+          <h1>{t("Results")}</h1>
           <Disclaimer />
         </div>
 
         {phase === "error" && (
           <Notice kind="error">
-            <p>The simulation stopped with an error: {error}</p>
+            <p>{t("The simulation stopped with an error: {error}", { error: error ?? "" })}</p>
             <p>
-              <a href={href("plan")}>Go back to the planner</a> to check the inputs.
-            </p>
+              {tx("{link} to check the inputs.", { link: <a href={href("plan")}>{t("Go back to the planner")}</a> })}</p>
           </Notice>
         )}
         {phase === "cancelled" && (
           <Notice kind="warn">
             <p>
               {result && result.pathsDone > 0
-                ? `You stopped the run after ${formatInt(result.pathsDone)} of ${formatInt(result.pathsTotal)} paths. The numbers below use those paths only, so their ranges are wider.`
-                : "You stopped the run before any results came in."}
+                ? t("You stopped the run after {done} of {total} paths. The numbers below use those paths only, so their ranges are wider.", { done: formatInt(result.pathsDone), total: formatInt(result.pathsTotal) })
+                : t("You stopped the run before any results came in.")}
             </p>
           </Notice>
         )}
         {result?.warnings.slice(0, 1).map((w) => (
           <div style={{ marginTop: 12 }} key={w}>
             <Notice kind="warn">
-              <p>{w}</p>
+              <p>{tNote(w)}</p>
             </Notice>
           </div>
         ))}
@@ -158,14 +156,14 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
           <div className="controls" style={{ marginTop: 24 }}>
             {request.portfolios.length > 1 && (
               <Segmented
-                label="Portfolio"
+                label={t("Portfolio")}
                 value={portfolio.id}
                 options={request.portfolios.map((p, i) => ({ id: p.id, label: p.label, color: SERIES[i] }))}
                 onChange={setPortfolioId}
               />
             )}
             {request.models.length > 1 && (
-              <Segmented label="Model" value={model} options={request.models.map((m) => ({ id: m, label: m === "replay" ? `${MODEL_NAMES[m]} (stress test)` : MODEL_NAMES[m] }))} onChange={setModel} />
+              <Segmented label={t("Model")} value={model} options={request.models.map((m) => ({ id: m, label: m === "replay" ? t("{model} (stress test)", { model: t(MODEL_NAMES[m]) }) : t(MODEL_NAMES[m]) }))} onChange={setModel} />
             )}
           </div>
         )}
@@ -174,7 +172,7 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
           <div>
             {result && (
               <span className={interim ? "interim-badge" : "final-badge"}>
-                {interim ? "Interim result, still running" : result.status === "cancelled" ? "Partial result" : "Final result"}
+                {interim ? t("Interim result, still running") : result.status === "cancelled" ? t("Partial result") : t("Final result")}
               </span>
             )}
             {headline && hasData ? (
@@ -185,37 +183,35 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                 </h2>
                 <div className="headline-sub">
                   <p>
-                    {headline.interval} {portfolio.label}, {MODEL_NAMES[model].toLowerCase()}.
+                    {headline.interval} {portfolio.label}, {t(MODEL_NAMES[model]).toLocaleLowerCase(getLang() === "tr" ? "tr-TR" : "en-US")}.
                   </p>
-                  <p className="small muted">{stress ? STRESS_TEST_PLAIN : `${INTERVAL_SCOPE} It shows how precise the simulation is, not how certain the future is.`}</p>
+                  <p className="small muted">{stress ? t(STRESS_TEST_PLAIN) : `${t(INTERVAL_SCOPE)} ${t("It shows how precise the simulation is, not how certain the future is.")}`}</p>
                 </div>
               </>
             ) : (
               <h2 id="headline" className="headline">
-                <span className="sentence">{phase === "running" ? "Starting the simulation…" : "No results to show."}</span>
+                <span className="sentence">{phase === "running" ? t("Starting the simulation…") : t("No results to show.")}</span>
               </h2>
             )}
             {(running || result) && (
               <div className="progress">
                 <div className="progress-row">
                   <span className="num" data-testid="path-counter">
-                    {formatInt(result?.pathsDone ?? 0)} of {formatInt(result?.pathsTotal ?? request.pathCount)} paths
-                    {result && result.pathsTotal !== request.pathCount ? " across all portfolios and models" : ""}
+                    {t(result && result.pathsTotal !== request.pathCount ? "{done} of {total} paths across all portfolios and models" : "{done} of {total} paths", { done: formatInt(result?.pathsDone ?? 0), total: formatInt(result?.pathsTotal ?? request.pathCount) })}
                     {result ? ` (${formatPct(pct, 0)})` : ""}
                   </span>
                   {running && (
                     <button type="button" className="btn btn-secondary" onClick={onCancel}>
-                      <Icon name="x" /> Stop the run
-                    </button>
+                      <Icon name="x" />{" "}{t("Stop the run")}</button>
                   )}
                   {!running && result && (
-                    <span className="muted">Finished in {(result.provenance.elapsedMs / 1000).toFixed(1)} s</span>
+                    <span className="muted">{t("Finished in {s} s", { s: formatNumber(result.provenance.elapsedMs / 1000, 1) })}</span>
                   )}
                 </div>
                 <div
                   className="progress-bar"
                   role="progressbar"
-                  aria-label="Simulation progress"
+                  aria-label={t("Simulation progress")}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(pct * 100)}
@@ -223,7 +219,7 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                   <span style={{ width: `${pct * 100}%` }} />
                 </div>
                 <p className="visually-hidden" aria-live="polite">
-                  {result ? `${formatPct(pct, 0)} of paths done.${headline ? ` ${headline.figure} ${headline.sentence}` : ""}` : ""}
+                  {result ? `${t("{pct} of paths done.", { pct: formatPct(pct, 0) })}${headline ? ` ${headline.figure} ${headline.sentence}` : ""}` : ""}
                 </p>
               </div>
             )}
@@ -231,27 +227,27 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
           {headline && hasData && !stress && (
             <Futures
               outOf100={headline.outOf100}
-              reachedLabel={goal !== undefined && metrics?.goalProbability ? "reach the goal" : "end below what was paid in"}
-              missedLabel={goal !== undefined && metrics?.goalProbability ? "fall short" : "end at or above it"}
+              reachedLabel={goal !== undefined && metrics?.goalProbability ? t("reach the goal") : t("end below what was paid in")}
+              missedLabel={goal !== undefined && metrics?.goalProbability ? t("fall short") : t("end at or above it")}
             />
           )}
         </section>
 
         {hasData && metrics && result && (
           <div style={{ opacity: interim ? 0.92 : 1 }}>
-            <section className="answer-cards" aria-label="Three key results">
+            <section className="answer-cards" aria-label={t("Three key results")}>
               <article className="answer-card">
-                <h2>Typical ending value</h2>
+                <h2>{t("Typical ending value")}</h2>
                 <p className="answer-value">{formatMoney(metrics.terminalQuantiles.p50.value, currency)}</p>
-                <p>Half of these {unit.plural} end above this value and half below.</p>
+                <p>{t("Half of these {units} end above this value and half below.", { units: t(unit.plural) })}</p>
               </article>
               <article className="answer-card">
-                <h2>Bad case</h2>
+                <h2>{t("Bad case")}</h2>
                 <p className="answer-value">{formatMoney(metrics.terminalQuantiles.p5.value, currency)}</p>
                 <p>{worstFiveText(metrics.terminalQuantiles.p5, currency, unit)}</p>
               </article>
               <article className="answer-card">
-                <h2>{stress ? "Past periods below what was paid in" : "Chance of ending below what was paid in"}</h2>
+                <h2>{stress ? t("Past periods below what was paid in") : t("Chance of ending below what was paid in")}</h2>
                 <p className="answer-value">{formatPct(metrics.lossProbability.value, 0)}</p>
                 <p>{explain.loss}</p>
               </article>
@@ -263,24 +259,21 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
               portfolioId={portfolio.id}
               model={model}
               ready={!running && !stress && result.status === "final"}
-              waitingText={stress ? "Sensitivity comparisons use simulated futures; they are not shown for the historical stress test." : "The comparisons start when this run is complete."}
+              waitingText={stress ? t("Sensitivity comparisons use simulated futures; they are not shown for the historical stress test.") : t("The comparisons start when this run is complete.")}
               baseline={goal !== undefined ? metrics.goalProbability : metrics.terminalQuantiles.p50}
             />
 
             <section className="section" aria-labelledby="fan-title">
               <div className="section-head">
                 <div>
-                  <h2 id="fan-title">How the value could develop</h2>
-                  <p>
-                    Each year, the dark band holds the middle half of the {unit.plural} and the light band holds 9 in 10.
-                    The middle line is the typical outcome.
-                    {request.inflationAdjusted ? " Amounts are in today's money." : " Amounts are in future money, before inflation."}
+                  <h2 id="fan-title">{t("How the value could develop")}</h2>
+                  <p>{t("Each year, the dark band holds the middle half of the {units} and the light band holds 9 in 10. The middle line is the typical outcome.", { units: t(unit.plural) })}{request.inflationAdjusted ? t(" Amounts are in today's money.") : t(" Amounts are in future money, before inflation.")}
                   </p>
                 </div>
                 {metrics.examplePaths.length > 0 && (
                   <label className="checkbox" style={{ padding: 0 }}>
                     <input type="checkbox" checked={showPaths} onChange={(e) => setShowPaths(e.target.checked)} />
-                    <span>Show {metrics.examplePaths.length} example paths</span>
+                    <span>{t("Show {n} example paths", { n: metrics.examplePaths.length })}</span>
                   </label>
                 )}
               </div>
@@ -294,18 +287,28 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                   showPaths={showPaths}
                   goal={goal}
                   currency={currency}
-                    title={`Value over time for ${portfolio.label}`}
+                    title={t("Value over time for {name}", { name: portfolio.label })}
                   />
                 </div>
                 <LineKey unit={unit} />
               </div>
             </section>
 
+            {result.studentTDegreesOfFreedom !== undefined && (
+              <div className="method-note" data-testid="student-t-info">
+                <Notice kind="info">
+                  <p>
+                    <strong>{t("How we calculated this.")}</strong> {studentTInfo(result.studentTDegreesOfFreedom)}
+                  </p>
+                </Notice>
+              </div>
+            )}
+
             <details className="show-details">
-              <summary>Show details</summary>
+              <summary>{t("Show details")}</summary>
               {result.warnings.length > 1 && (
                 <div className="details-warnings">
-                  {result.warnings.slice(1).map((w) => <Notice kind="warn" key={w}><p>{w}</p></Notice>)}
+                  {result.warnings.slice(1).map((w) => <Notice kind="warn" key={w}><p>{tNote(w)}</p></Notice>)}
                 </div>
               )}
               <div style={{ marginTop: 24 }}><Guide unit={unit} /></div>
@@ -315,11 +318,8 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                 <div>
                   <div className="section-head">
                     <div>
-                      <h2 id="end-title">Where the plan could end</h2>
-                      <p>
-                        How many {unit.plural} end at each value after {request.horizonYears} years. Tall bars are common
-                        outcomes; the low bars at each end are rare ones.
-                      </p>
+                      <h2 id="end-title">{t("Where the plan could end")}</h2>
+                      <p>{t("How many {units} end at each value after {years} years. Tall bars are common outcomes; the low bars at each end are rare ones.", { units: t(unit.plural), years: request.horizonYears })}</p>
                     </div>
                   </div>
                   <div className="chart-surface">
@@ -329,30 +329,26 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                       counts={metrics.terminalHistogram.counts}
                       goal={goal}
                       currency={currency}
-                      title={`Ending values for ${portfolio.label}`}
+                      title={t("Ending values for {name}", { name: portfolio.label })}
                     />
                   </div>
                 </div>
-                <dl className="facts" aria-label="Key figures">
+                <dl className="facts" aria-label={t("Key figures")}>
                   <div className="fact">
-                    <dt>Middle outcome (median)</dt>
+                    <dt>{t("Middle outcome (median)")}</dt>
                     <dd>
                       <span className="value">{formatMoney(metrics.terminalQuantiles.p50.value, currency)}</span>
-                      <br />
-                      Half of the {unit.plural} end above this, half below. {explain.middle}{" "}
+                      <br />{t("Half of the {units} end above this, half below.", { units: t(unit.plural) })}{" "}{explain.middle}{" "}
                       {!stress && (
                         <span className="range">
-                          Simulation range {formatMoney(metrics.terminalQuantiles.p50.ciLow, currency)} to{" "}
-                          {formatMoney(metrics.terminalQuantiles.p50.ciHigh, currency)}.
+                          {t("Simulation range {lo} to {hi}.", { lo: formatMoney(metrics.terminalQuantiles.p50.ciLow, currency), hi: formatMoney(metrics.terminalQuantiles.p50.ciHigh, currency) })}
                         </span>
                       )}
                     </dd>
                   </div>
                   <div className="fact">
                     <dt>
-                      <Term explain="The 5th percentile of ending values, sometimes called value at risk (VaR) at 95%. 5 paths in 100 end below it.">
-                        Bad case
-                      </Term>
+                      <Term explain={t("The 5th percentile of ending values, sometimes called value at risk (VaR) at 95%. 5 paths in 100 end below it.")}>{t("Bad case")}</Term>
                     </dt>
                     <dd>
                       <span className="value">{formatMoney(metrics.terminalQuantiles.p5.value, currency)}</span>
@@ -362,9 +358,7 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                   </div>
                   <div className="fact">
                     <dt>
-                      <Term explain="The average of the worst 5% of ending values, also called conditional value at risk (CVaR) or expected shortfall. It says how bad the bad cases are on average.">
-                        Average of the worst cases
-                      </Term>
+                      <Term explain={t("The average of the worst 5% of ending values, also called conditional value at risk (CVaR) or expected shortfall. It says how bad the bad cases are on average.")}>{t("Average of the worst cases")}</Term>
                     </dt>
                     <dd>
                       <span className="value">{formatMoney(metrics.cvar5.value, currency)}</span>
@@ -373,28 +367,28 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
                     </dd>
                   </div>
                   <div className="fact">
-                    <dt>{stress ? "Share of past periods ending below what was paid in" : "Chance of ending below what was paid in"}</dt>
+                    <dt>{stress ? t("Share of past periods ending below what was paid in") : t("Chance of ending below what was paid in")}</dt>
                     <dd>
                       <span className="value">{formatPct(metrics.lossProbability.value)}</span>
                       <br />
-                      {explain.loss} In this plan you put in {formatMoney(result.totalContributed, currency)} in total.{" "}
-                      {!stress && <span className="range">Simulation range: {rangeText(metrics.lossProbability)}.</span>}
+                      {explain.loss}{" "}{t("In this plan you put in {amount} in total.", { amount: formatMoney(result.totalContributed, currency) })}{" "}
+                      {!stress && <span className="range">{t("Simulation range: {range}.", { range: rangeText(metrics.lossProbability) })}</span>}
                     </dd>
                   </div>
                   {request.monthlyContribution < 0 && (
                     <div className="fact">
-                      <dt>{stress ? "Share of past periods where the money runs out" : "Chance the money runs out"}</dt>
+                      <dt>{stress ? t("Share of past periods where the money runs out") : t("Chance the money runs out")}</dt>
                       <dd>
                         <span className="value">{formatPct(metrics.ruinProbability.value)}</span>
                         <br />
-                        {explain.ruin} Counted up to year {request.horizonYears}.{" "}
-                        {!stress && <span className="range">Simulation range: {rangeText(metrics.ruinProbability)}.</span>}
+                        {explain.ruin}{" "}{t("Counted up to year {n}.", { n: request.horizonYears })}{" "}
+                        {!stress && <span className="range">{t("Simulation range: {range}.", { range: rangeText(metrics.ruinProbability) })}</span>}
                       </dd>
                     </div>
                   )}
                   <div className="fact">
-                    <dt>{stress ? "About these numbers" : "About the simulation ranges"}</dt>
-                    <dd>{stress ? STRESS_TEST_PLAIN : INTERVAL_PLAIN}</dd>
+                    <dt>{stress ? t("About these numbers") : t("About the simulation ranges")}</dt>
+                    <dd>{t(stress ? STRESS_TEST_PLAIN : INTERVAL_PLAIN)}</dd>
                   </div>
                 </dl>
               </div>
@@ -404,11 +398,9 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
               <div className="section-head">
                 <div>
                   <h2 id="dd-title">
-                    How far it could fall along the way (
-                    <Term explain="Maximum drawdown: the largest drop from a previous high to a later low on a path, measured month by month. A plan can end well and still fall a long way first.">
-                      drawdown
-                    </Term>
-                    )
+                    {tx("How far it could fall along the way ({term})", {
+                      term: <Term explain={t("Maximum drawdown: the largest drop from a previous high to a later low on a path, measured month by month. A plan can end well and still fall a long way first.")}>{t("drawdown")}</Term>,
+                    })}
                   </h2>
                   <p>{drawdownText(metrics.maxDrawdownQuantiles.p50, metrics.maxDrawdownQuantiles.p95, unit)}</p>
                   <p className="small muted">{explain.drawdown}</p>
@@ -426,12 +418,10 @@ export function ResultsView({ request, result, phase, error, onCancel }: ViewPro
             <section className="section" aria-labelledby="assumptions-title">
               <div className="section-head">
                 <div>
-                  <h2 id="assumptions-title">Assumptions behind these numbers</h2>
-                  <p>Everything above depends on these inputs. Change them in the planner and run again to see how much they matter.</p>
+                  <h2 id="assumptions-title">{t("Assumptions behind these numbers")}</h2>
+                  <p>{t("Everything above depends on these inputs. Change them in the planner and run again to see how much they matter.")}</p>
                 </div>
-                <button type="button" className="btn btn-secondary" onClick={() => navigate("plan")}>
-                  Change the inputs
-                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => navigate("plan")}>{t("Change the inputs")}</button>
               </div>
               <AssumptionsCard request={request} result={result} />
               {!running && <SaveScenario request={request} fingerprint={result.provenance.fingerprint} />}
@@ -454,7 +444,7 @@ function DrawdownBars({ p50, p95 }: { p50: number; p95: number }) {
     <div style={{ display: "grid", gap: 12, maxWidth: 560 }} aria-hidden="true">
       {rows.map((r) => (
         <div key={r.label} style={{ display: "grid", gridTemplateColumns: "110px 1fr 52px", gap: 12, alignItems: "center" }}>
-          <span className="small">{r.label}</span>
+          <span className="small">{t(r.label)}</span>
           <span style={{ height: 14, background: "var(--surface-2)", borderRadius: 4, position: "relative", overflow: "hidden" }}>
             <span style={{ position: "absolute", inset: 0, width: `${Math.min(100, r.value * 100)}%`, background: "var(--c-bar)", borderRadius: 4 }} />
           </span>

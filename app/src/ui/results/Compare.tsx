@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Estimate, MetricSet, ModelId, RunRequest, RunResult } from "../../contracts/types";
 import { formatMoney, formatPct } from "../lib/format";
 import { MODEL_NAMES, rangeText } from "../lib/wording";
+import { getLang, t } from "../i18n";
 
 type Criterion = "goal" | "worst5" | "drawdown" | "loss";
 
@@ -40,15 +41,15 @@ export function Compare({ request, result, model, series }: { request: RunReques
     <section className="section" aria-labelledby="compare-title">
       <div className="section-head">
         <div>
-          <h2 id="compare-title">Portfolios side by side</h2>
-          <p>Ordered by the measure you choose, under these assumptions and the {MODEL_NAMES[model].toLowerCase()}.</p>
+          <h2 id="compare-title">{t("Portfolios side by side")}</h2>
+          <p>{t("Ordered by the measure you choose, under these assumptions and the {model}.", { model: t(MODEL_NAMES[model]).toLocaleLowerCase(getLang() === "tr" ? "tr-TR" : "en-US") })}</p>
         </div>
         <div className="field" style={{ minWidth: "min(100%, 300px)" }}>
-          <label htmlFor="rank-by">Order by</label>
+          <label htmlFor="rank-by">{t("Order by")}</label>
           <select id="rank-by" className="select" value={criterion} onChange={(e) => setCriterion(e.target.value as Criterion)}>
             {options.map((k) => (
               <option key={k} value={k}>
-                {CRITERIA[k].label}
+                {t(CRITERIA[k].label)}
               </option>
             ))}
           </select>
@@ -56,15 +57,15 @@ export function Compare({ request, result, model, series }: { request: RunReques
       </div>
       <div className="scroll-x">
         <table className="data-table compare-table">
-          <caption className="visually-hidden">Portfolios ordered by {CRITERIA[criterion].label.toLowerCase()}</caption>
+          <caption className="visually-hidden">{t("Portfolios ordered by")}{" "}{t(CRITERIA[criterion].label).toLowerCase()}</caption>
           <thead>
             <tr>
-              <th scope="col">Order</th>
-              <th scope="col">Portfolio</th>
-              {hasGoal && <th scope="col">Chance of reaching the goal</th>}
-              <th scope="col">Bad case (worst 5%)</th>
-              <th scope="col">Typical fall</th>
-              <th scope="col">Ends below paid in</th>
+              <th scope="col">{t("Order")}</th>
+              <th scope="col">{t("Portfolio")}</th>
+              {hasGoal && <th scope="col">{t("Chance of reaching the goal")}</th>}
+              <th scope="col">{t("Bad case (worst 5%)")}</th>
+              <th scope="col">{t("Typical fall")}</th>
+              <th scope="col">{t("Ends below paid in")}</th>
             </tr>
           </thead>
           <tbody>
@@ -97,10 +98,8 @@ export function Compare({ request, result, model, series }: { request: RunReques
       </div>
       <p className="small muted" style={{ marginTop: 12 }}>
         {overlap
-          ? "The simulation ranges of the first two overlap on this measure, so the simulation cannot tell them apart. "
-          : ""}
-        A higher place on one measure often comes with a lower place on another. Which measure matters more is your call.
-      </p>
+          ? t("The simulation ranges of the first two overlap on this measure, so the simulation cannot tell them apart. ")
+          : ""}{t("A higher place on one measure often comes with a lower place on another. Which measure matters more is your call.")}</p>
     </section>
   );
 }

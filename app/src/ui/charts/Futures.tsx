@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 // "100 futures": a 10×10 icon array. Filled dots reach the goal, hollow rings do not, so the
 // picture reads by shape as well as color. Frequency formats are easier to read than percentages.
 
@@ -13,7 +14,7 @@ export function Futures({ outOf100, reachedLabel, missedLabel }: Props) {
   const r = 9;
   return (
     <figure className="futures">
-      <svg viewBox={`0 0 ${cell * 10} ${cell * 10}`} role="img" aria-label={`${n} out of 100 simulated futures ${reachedLabel}; ${100 - n} ${missedLabel}.`}>
+      <svg viewBox={`0 0 ${cell * 10} ${cell * 10}`} role="img" aria-label={t("{n} out of 100 simulated futures {reached}; {m} {missed}.", { n, m: 100 - n, reached: reachedLabel, missed: missedLabel })}>
         {Array.from({ length: 100 }, (_, i) => {
           const row = Math.floor(i / 10);
           const col = i % 10;

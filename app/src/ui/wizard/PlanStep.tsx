@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Field } from "../components/common";
 import { currencySymbol } from "../lib/format";
 import type { StepProps } from "./types";
+import { t } from "../i18n";
 
 const COMMON = ["EUR", "USD", "GBP", "CHF", "JPY", "CNY", "INR", "TRY", "CAD", "AUD", "SEK", "NOK", "DKK", "PLN", "BRL", "MXN", "ZAR", "KRW", "SGD", "HKD", "NZD"];
 
@@ -29,7 +30,7 @@ export function PlanStep({ draft, update, errors, warnings, show }: StepProps) {
   return (
     <div className="step-body">
       <div className="grid-2">
-        <Field id="initialAmount" label="How much do you have now?" hint="The amount invested at the start. Enter 0 if none." error={err("initialAmount")}>
+        <Field id="initialAmount" label={t("How much do you have now?")} hint={t("The amount invested at the start. Enter 0 if none.")} error={err("initialAmount")}>
           {(aria) => (
             <div className="input-affix">
               <span className="affix">{sym}</span>
@@ -46,8 +47,8 @@ export function PlanStep({ draft, update, errors, warnings, show }: StepProps) {
         </Field>
         <Field
           id="monthlyContribution"
-          label="How much each month?"
-          hint="Added at the end of every month. To take money out instead, use a minus sign, for example -500."
+          label={t("How much each month?")}
+          hint={t("Added at the end of every month. To take money out instead, use a minus sign, for example -500.")}
           error={err("monthlyContribution")}
         >
           {(aria) => (
@@ -61,11 +62,11 @@ export function PlanStep({ draft, update, errors, warnings, show }: StepProps) {
                 value={draft.monthlyContribution}
                 onChange={(e) => update((d) => ({ ...d, monthlyContribution: e.target.value }))}
               />
-              <span className="affix">per month</span>
+              <span className="affix">{t("per month")}</span>
             </div>
           )}
         </Field>
-        <Field id="horizonYears" label="How many years?" hint="From 1 to 50." error={err("horizonYears")}>
+        <Field id="horizonYears" label={t("How many years?")} hint={t("From 1 to 50.")} error={err("horizonYears")}>
           {(aria) => (
             <div className="input-affix">
               <input
@@ -76,17 +77,17 @@ export function PlanStep({ draft, update, errors, warnings, show }: StepProps) {
                 value={draft.horizonYears}
                 onChange={(e) => update((d) => ({ ...d, horizonYears: e.target.value }))}
               />
-              <span className="affix">years</span>
+              <span className="affix">{t("years")}</span>
             </div>
           )}
         </Field>
         <Field
           id="goalAmount"
-          label={draft.template === "goal" ? "What amount do you want to reach?" : "Goal amount (optional)"}
+          label={draft.template === "goal" ? t("What amount do you want to reach?") : t("Goal amount (optional)")}
           hint={
             draft.inflationAdjusted
-              ? "In today's money, so it keeps today's buying power. You can change this under Advanced in the next step."
-              : "In future money: inflation is not taken out. You can change this under Advanced in the next step."
+              ? t("In today's money, so it keeps today's buying power. You can change this under Advanced in the next step.")
+              : t("In future money: inflation is not taken out. You can change this under Advanced in the next step.")
           }
           error={err("goalAmount")}
           warning={warnings.goalAmount}
@@ -105,7 +106,7 @@ export function PlanStep({ draft, update, errors, warnings, show }: StepProps) {
             </div>
           )}
         </Field>
-        <Field id="currency" label="Currency" hint="Used for display only. All returns are assumed to be in this currency." error={err("currency")}>
+        <Field id="currency" label={t("Currency")} hint={t("Used for display only. All returns are assumed to be in this currency.")} error={err("currency")}>
           {(aria) => (
             <select className="select" {...aria} value={draft.currency} onChange={(e) => update((d) => ({ ...d, currency: e.target.value }))}>
               {options.map((o) => (

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DISCLAIMER } from "../lib/wording";
+import { t } from "../i18n";
 
 /* ---------- icons (decorative; always paired with text) ---------- */
 type IconName = "alert" | "info" | "check" | "x" | "sun" | "moon" | "menu" | "plus" | "trash" | "upload";
@@ -71,7 +72,7 @@ export function Logo({ size = 28 }: { size?: number }) {
 export function Disclaimer() {
   return (
     <p className="disclaimer" data-testid="disclaimer">
-      {DISCLAIMER}
+      {t(DISCLAIMER)}
     </p>
   );
 }
@@ -179,8 +180,8 @@ export function ThemeToggle() {
     <button
       type="button"
       className="icon-btn"
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
+      aria-label={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}
+      title={next === "dark" ? t("Switch to dark theme") : t("Switch to light theme")}
       onClick={() => {
         document.documentElement.setAttribute("data-theme", next);
         try {

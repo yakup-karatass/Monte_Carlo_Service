@@ -1,9 +1,9 @@
 // Number and money formatting. Currency is display only (ADR-017).
 
 /**
- * Numbers are formatted in the language of the interface (English), so a figure inside a sentence
- * reads naturally ("41.2%", not "%41,2"). The currency itself is the user's choice.
- * TODO(i18n): follow the UI language once the copy is translated.
+ * Numbers are formatted in the language of the interface (en-US or tr-TR, set by setLang), so a
+ * figure inside a sentence reads naturally ("41.2%" in English, "%41,2" in Turkish). The currency
+ * itself is the user's choice.
  */
 let LOCALE: string | undefined = "en-US";
 const moneyCache = new Map<string, Intl.NumberFormat>();
@@ -67,6 +67,11 @@ export function formatPct(p: number, digits?: number): string {
 /** Percentage points between two shares, e.g. "0.3 pts". */
 export function formatPts(p: number): string {
   return `${(p * 100).toFixed(1)} pts`;
+}
+
+/** A plain number with fixed decimals in the interface language ("1.5" / "1,5"). */
+export function formatNumber(n: number, digits: number): string {
+  return new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
 }
 
 export function formatInt(n: number): string {

@@ -5,6 +5,7 @@ import type { MetricSet } from "../../contracts/types";
 import { formatMoney } from "../lib/format";
 import { SIMULATED, type Unit } from "../lib/explain";
 import { linear, niceMax, niceTicks, useWidth } from "./scale";
+import { t } from "../i18n";
 
 type Band = MetricSet["yearlyBands"][number];
 
@@ -109,7 +110,7 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
 
   const end = pts[pts.length - 1];
   const summary = end
-    ? `${title}. After ${horizon} years, the middle line (median) is at ${formatMoney(end.p50, currency)}: half of the ${unit.plural} end above it, half below. The middle half end between ${formatMoney(end.p25, currency)} and ${formatMoney(end.p75, currency)}, and 9 in 10 between ${formatMoney(end.p5, currency)} and ${formatMoney(end.p95, currency)}.`
+    ? t("{title}. After {years} years, the middle line (median) is at {p50}: half of the {units} end above it, half below. The middle half end between {p25} and {p75}, and 9 in 10 between {p5} and {p95}.", { title, years: horizon, units: t(unit.plural), p50: formatMoney(end.p50, currency), p25: formatMoney(end.p25, currency), p75: formatMoney(end.p75, currency), p5: formatMoney(end.p5, currency), p95: formatMoney(end.p95, currency) })
     : title;
 
   const tipLeft = activePt ? x(activePt.year) : 0;
@@ -117,30 +118,21 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
 
   return (
     <figure className="chart" ref={ref}>
-      <ul className="legend" aria-label="Chart key">
+      <ul className="legend" aria-label={t("Chart key")}>
         <li>
-          <span className="swatch" style={{ background: "var(--c-band-outer)" }} />
-          Light band: 9 in 10 {unit.plural} end inside it
-        </li>
+          <span className="swatch" style={{ background: "var(--c-band-outer)" }} />{t("Light band: 9 in 10")}{" "}{unit.plural}{" "}{t("end inside it")}</li>
         <li>
-          <span className="swatch" style={{ background: "var(--c-band-inner)" }} />
-          Dark band: the middle half
-        </li>
+          <span className="swatch" style={{ background: "var(--c-band-inner)" }} />{t("Dark band: the middle half")}</li>
         <li>
-          <span className="swatch swatch-line" style={{ borderColor: "var(--c-median)" }} />
-          Middle line: half end above, half below
-        </li>
+          <span className="swatch swatch-line" style={{ borderColor: "var(--c-median)" }} />{t("Middle line: half end above, half below")}</li>
         {showPaths && examplePaths && examplePaths.length > 0 && (
           <li>
             <span className="swatch swatch-line" style={{ borderColor: "var(--muted)", opacity: 0.6, borderTopWidth: 1 }} />
-            {examplePaths.length} example {unit.plural}, one line each
-          </li>
+            {examplePaths.length}{" "}{t("example")}{" "}{unit.plural}{t(", one line each")}</li>
         )}
         {goal !== undefined && (
           <li>
-            <span className="swatch swatch-dash" style={{ borderColor: "var(--c-goal)" }} />
-            Goal you entered
-          </li>
+            <span className="swatch swatch-dash" style={{ borderColor: "var(--c-goal)" }} />{t("Goal you entered")}</li>
         )}
       </ul>
       <svg
@@ -167,9 +159,9 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
             </text>
           </g>
         ))}
-        {xTicks.map((t) => (
-          <text key={t} className="tick" x={x(t)} y={m.top + innerH + 20} textAnchor="middle">
-            {t === 0 ? "Now" : `${t}y`}
+        {xTicks.map((tick) => (
+          <text key={tick} className="tick" x={x(tick)} y={m.top + innerH + 20} textAnchor="middle">
+            {tick === 0 ? t("Now") : t("{n}y", { n: tick })}
           </text>
         ))}
         <g clipPath={`url(#${clipId})`}>
@@ -182,8 +174,7 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
         {goal !== undefined && goal <= yMax && (
           <g>
             <line x1={m.left} x2={m.left + innerW} y1={y(goal)} y2={y(goal)} stroke="var(--c-goal)" strokeWidth={2} strokeDasharray="6 4" />
-            <text className="chart-label halo" x={m.left + 6} y={y(goal) - 7}>
-              Goal {fmt(goal)}
+            <text className="chart-label halo" x={m.left + 6} y={y(goal) - 7}>{t("Goal")}{" "}{fmt(goal)}
             </text>
           </g>
         )}
@@ -213,27 +204,27 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
             right: tipOnLeft ? width - tipLeft + 12 : undefined,
           }}
         >
-          <strong>{activePt.year === 0 ? "Now" : `Year ${activePt.year}`}</strong>
+          <strong>{activePt.year === 0 ? t("Now") : `Year ${activePt.year}`}</strong>
           <table>
             <tbody>
               <tr>
-                <td>1 in 20 ends above</td>
+                <td>{t("1 in 20 ends above")}</td>
                 <td>{formatMoney(activePt.p95, currency)}</td>
               </tr>
               <tr>
-                <td>1 in 4 ends above</td>
+                <td>{t("1 in 4 ends above")}</td>
                 <td>{formatMoney(activePt.p75, currency)}</td>
               </tr>
               <tr>
-                <td>Middle line (median)</td>
+                <td>{t("Middle line (median)")}</td>
                 <td>{formatMoney(activePt.p50, currency)}</td>
               </tr>
               <tr>
-                <td>1 in 4 ends below</td>
+                <td>{t("1 in 4 ends below")}</td>
                 <td>{formatMoney(activePt.p25, currency)}</td>
               </tr>
               <tr>
-                <td>1 in 20 ends below</td>
+                <td>{t("1 in 20 ends below")}</td>
                 <td>{formatMoney(activePt.p5, currency)}</td>
               </tr>
             </tbody>
@@ -242,29 +233,29 @@ export function FanChart({ bands, initialAmount, examplePaths, showPaths, goal, 
       )}
       <p className="visually-hidden" aria-live="polite">
         {activePt
-          ? `${activePt.year === 0 ? "Now" : `Year ${activePt.year}`}: middle line ${formatMoney(activePt.p50, currency)}, 9 in 10 ${unit.plural} between ${formatMoney(activePt.p5, currency)} and ${formatMoney(activePt.p95, currency)}.`
+          ? `${activePt.year === 0 ? t("Now") : `Year ${activePt.year}`}: middle line ${formatMoney(activePt.p50, currency)}, 9 in 10 ${unit.plural} between ${formatMoney(activePt.p5, currency)} and ${formatMoney(activePt.p95, currency)}.`
           : ""}
       </p>
-      <p className="chart-summary">{summary} Use the arrow keys on the chart to step through the years.</p>
+      <p className="chart-summary">{summary}{" "}{t("Use the arrow keys on the chart to step through the years.")}</p>
       <details className="table-view">
-        <summary>Show the numbers as a table</summary>
+        <summary>{t("Show the numbers as a table")}</summary>
         <div className="scroll-x">
           <table className="data-table">
-            <caption className="visually-hidden">{title}, by year</caption>
+            <caption className="visually-hidden">{title}{t(", by year")}</caption>
             <thead>
               <tr>
-                <th scope="col">Year</th>
-                <th scope="col">1 in 20 ends below (5th percentile)</th>
-                <th scope="col">1 in 4 ends below (25th)</th>
-                <th scope="col">Middle line (median)</th>
-                <th scope="col">1 in 4 ends above (75th)</th>
-                <th scope="col">1 in 20 ends above (95th)</th>
+                <th scope="col">{t("Year")}</th>
+                <th scope="col">{t("1 in 20 ends below (5th percentile)")}</th>
+                <th scope="col">{t("1 in 4 ends below (25th)")}</th>
+                <th scope="col">{t("Middle line (median)")}</th>
+                <th scope="col">{t("1 in 4 ends above (75th)")}</th>
+                <th scope="col">{t("1 in 20 ends above (95th)")}</th>
               </tr>
             </thead>
             <tbody>
               {pts.map((p) => (
                 <tr key={p.year}>
-                  <th scope="row">{p.year === 0 ? "Now" : p.year}</th>
+                  <th scope="row">{p.year === 0 ? t("Now") : p.year}</th>
                   <td>{formatMoney(p.p5, currency)}</td>
                   <td>{formatMoney(p.p25, currency)}</td>
                   <td>{formatMoney(p.p50, currency)}</td>

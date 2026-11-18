@@ -100,6 +100,23 @@ describe("Results", () => {
     expect(screen.getByRole("img", { name: /out of 100 simulated futures reach the goal/ })).toBeInTheDocument();
   });
 
+  it("explains the Student-t model in an information note, not a warning", async () => {
+    const request = { ...toRunRequest(defaultDraft("goal")), pathCount: 10_000, horizonYears: 10, seed: "7" };
+    const base = await finalResult(request);
+    const withT: RunResult = { ...base, studentTDegreesOfFreedom: 5, warnings: [] };
+    const { container, rerender } = render(<ResultsView request={request} result={withT} phase="done" error={null} onCancel={() => {}} />);
+    const note = screen.getByTestId("student-t-info");
+    expect(note.querySelector(".notice-info")).not.toBeNull();
+    expect(note.querySelector(".notice-warn")).toBeNull();
+    expect(note).toHaveTextContent("How we calculated this.");
+    expect(note).toHaveTextContent("ν = 5");
+    expect(container.querySelectorAll(".notice-warn")).toHaveLength(0);
+    expect(note.closest("details")).toBeNull(); // visible without opening "Show details"
+    for (const phrase of FORBIDDEN_PHRASES) expect(note.textContent!).not.toMatch(phrase);
+    rerender(<ResultsView request={request} result={{ ...base, studentTDegreesOfFreedom: undefined, warnings: [] }} phase="done" error={null} onCancel={() => {}} />);
+    expect(screen.queryByTestId("student-t-info")).toBeNull();
+  });
+
   it("keeps the answer-first order, rounds the headline to whole percent, and folds extra warnings into details", async () => {
     const request = { ...toRunRequest(defaultDraft("goal")), pathCount: 10_000, horizonYears: 10, seed: "7" };
     const initial = await finalResult(request);

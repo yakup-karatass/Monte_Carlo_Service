@@ -103,7 +103,8 @@ describe("buildEngineSpec", () => {
   it("gives the Student-t model the lognormal parameters and ν", () => {
     const { spec, warnings } = buildEngineSpec(validRequest({ models: ["lognormal", "studentT"] }), assumptions(), "1");
     expect(spec.studentT).toEqual({ ...spec.lognormal, degreesOfFreedom: STUDENT_T_DEGREES_OF_FREEDOM });
-    expect(warnings.join(" ")).toMatch(/Student-t model: 5 degrees of freedom/);
+    // Explained as an information note on the results page, not as a warning.
+    expect(warnings.join(" ")).not.toMatch(/Student-t|degrees of freedom/);
     const alone = buildEngineSpec(validRequest({ models: ["studentT"] }), assumptions(), "1").spec;
     expect(alone.lognormal).toBeNull();
     expect(alone.studentT?.logMean).toEqual(spec.lognormal?.logMean);

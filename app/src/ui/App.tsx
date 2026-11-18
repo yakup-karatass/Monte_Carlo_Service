@@ -11,6 +11,7 @@ import { Methodology } from "./pages/Methodology";
 import { Validation } from "./pages/Validation";
 import { About } from "./pages/About";
 import { NotFound } from "./pages/NotFound";
+import { LANGS, setLang, t, useLang } from "./i18n";
 
 const NAV: Array<{ route: Exclude<Route, "notfound" | "landing">; label: string }> = [
   { route: "plan", label: "Plan" },
@@ -21,6 +22,7 @@ const NAV: Array<{ route: Exclude<Route, "notfound" | "landing">; label: string 
   { route: "about", label: "About" },
 ];
 
+// Labels and titles are English source strings; t() translates them at render time.
 const TITLES: Record<Route, string> = {
   landing: "RiskLens: see the range of outcomes before you invest",
   plan: "Plan a simulation | RiskLens",
@@ -64,12 +66,13 @@ export function App() {
 
 function AppShell({ route }: { route: Route }) {
   const { run } = useAppState();
+  const lang = useLang(); // re-renders the whole shell (and every page) on a language change
   const [menuOpen, setMenuOpen] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const prevRoute = useRef(route);
 
   useEffect(() => {
-    document.title = TITLES[route];
+    document.title = t(TITLES[route]);
     setMenuOpen(false);
     // Compare with the previous route (not a first-run flag): StrictMode runs effects twice.
     if (prevRoute.current === route) return;
@@ -77,7 +80,7 @@ function AppShell({ route }: { route: Route }) {
     window.scrollTo({ top: 0 });
     // Move focus to the new page so screen-reader and keyboard users start at its top.
     mainRef.current?.focus({ preventScroll: true });
-  }, [route]);
+  }, [route, lang]);
 
   return (
     <>
@@ -85,35 +88,34 @@ function AppShell({ route }: { route: Route }) {
         e.preventDefault();
         mainRef.current?.focus();
       }}>
-        Skip to content
+        {t("Skip to content")}
       </a>
       <header className="site-header">
         <div className="wrap">
           <a className="brand" href={href("landing")}>
-            <Logo />
-            RiskLens
-          </a>
+            <Logo />{t("RiskLens")}</a>
           <button
             type="button"
             className="icon-btn menu-button"
             aria-expanded={menuOpen}
             aria-controls="main-nav-list"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-label={menuOpen ? t("Close menu") : t("Open menu")}
             onClick={() => setMenuOpen((o) => !o)}
           >
             <Icon name={menuOpen ? "x" : "menu"} />
           </button>
-          <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label="Main">
+          <nav className={`main-nav${menuOpen ? " open" : ""}`} aria-label={t("Main")}>
             <ul id="main-nav-list">
               {NAV.filter((n) => n.route !== "results" || run.request !== null || route === "results").map((n) => (
                 <li key={n.route}>
                   <a href={href(n.route)} aria-current={route === n.route ? "page" : undefined}>
-                    {n.label}
+                    {t(n.label)}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
+          <LanguageSwitch />
           <ThemeToggle />
         </div>
       </header>
@@ -122,12 +124,34 @@ function AppShell({ route }: { route: Route }) {
       </main>
       <footer className="site-footer">
         <div className="wrap">
-          <p>Educational simulation. Not investment advice. Everything runs in your browser; nothing you enter is sent anywhere.</p>
+          <p>{t("Educational simulation. Not investment advice. Everything runs in your browser; nothing you enter is sent anywhere.")}</p>
           <p>
-            <a href={href("about")}>About and disclaimer</a>
+            <a href={href("about")}>{t("About and disclaimer")}</a>
           </p>
         </div>
       </footer>
     </>
+  );
+}
+
+/** EN | TR switch in the header. */
+function LanguageSwitch() {
+  const lang = useLang();
+  return (
+    <div className="lang-switch" role="group" aria-label={t("Language")}>
+      {LANGS.map((l) => (
+        <button
+          type="button"
+          key={l.id}
+          className={`lang-btn${lang === l.id ? " is-current" : ""}`}
+          aria-pressed={lang === l.id}
+          lang={l.id}
+          title={l.name}
+          onClick={() => setLang(l.id)}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
   );
 }

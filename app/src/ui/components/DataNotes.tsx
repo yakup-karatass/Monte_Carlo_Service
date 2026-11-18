@@ -2,6 +2,8 @@
 // "development-only" must be visible wherever the data is chosen or used (docs/data_sources.md §7).
 import type { RunResult, Snapshot } from "../../contracts/types";
 import { Notice } from "./common";
+import { formatNumber } from "../lib/format";
+import { t } from "../i18n";
 
 /** Assets of a snapshot whose license is development-only. */
 export function devOnlyAssets(s: Snapshot): string[] {
@@ -16,8 +18,13 @@ export function DevOnlyNotice({ snapshot }: { snapshot: Snapshot }) {
     <div data-testid="dev-only-notice">
       <Notice kind="warn">
         <p>
-          <strong>Development-only data.</strong> {dev.join(", ")}: the license allows development and testing, not a
-          commercial release. Treat results from {dev.length === 1 ? "this series" : "these series"} as a demonstration.
+          <strong>{t("Development-only data.")}</strong>{" "}
+          {t(
+            dev.length === 1
+              ? "{assets}: the license allows development and testing, not a commercial release. Treat results from this series as a demonstration."
+              : "{assets}: the license allows development and testing, not a commercial release. Treat results from these series as a demonstration.",
+            { assets: dev.map((d) => t(d)).join(", ") },
+          )}
         </p>
       </Notice>
     </div>
@@ -26,9 +33,9 @@ export function DevOnlyNotice({ snapshot }: { snapshot: Snapshot }) {
 
 /** Per-asset license label for lists. */
 export function licenseLabel(status: Snapshot["assets"][number]["licenseStatus"]): string {
-  if (status === "development-only") return "development-only";
-  if (status === "cleared") return "cleared for release";
-  return "release status not recorded";
+  if (status === "development-only") return t("development-only");
+  if (status === "cleared") return t("cleared for release");
+  return t("release status not recorded");
 }
 
 /** Every caveat of every asset, attributed, as a list. */
@@ -37,11 +44,11 @@ export function CaveatList({ snapshot }: { snapshot: Snapshot }) {
   if (items.length === 0) return null;
   return (
     <div className="caveats" data-testid="caveats">
-      <p className="caveats-title">Limits of this data</p>
+      <p className="caveats-title">{t("Limits of this data")}</p>
       <ul>
         {items.map((i) => (
           <li key={i.key}>
-            <strong>{i.label}:</strong> {i.text}
+            <strong>{t(i.label)}:</strong> {t(i.text)}
           </li>
         ))}
       </ul>
@@ -54,9 +61,9 @@ export function blockLengthText(b: NonNullable<RunResult["bootstrapBlockLength"]
   const months = Math.round(b.months * 10) / 10;
   const how =
     b.method === "automatic"
-      ? "chosen automatically from the data (Politis and White method, as corrected in 2009)"
+      ? t("chosen automatically from the data (Politis and White method, as corrected in 2009)")
       : b.method === "fallback"
-        ? "a fallback value, because the data were too short or too irregular for the automatic choice"
-        : "a fixed value";
-  return `Blocks of about ${months} consecutive months on average, ${how}. Longer blocks keep more of the real month-to-month patterns.`;
+        ? t("a fallback value, because the data were too short or too irregular for the automatic choice")
+        : t("a fixed value");
+  return t("Blocks of about {months} consecutive months on average, {how}. Longer blocks keep more of the real month-to-month patterns.", { months: formatNumber(months, Number.isInteger(months) ? 0 : 1), how });
 }

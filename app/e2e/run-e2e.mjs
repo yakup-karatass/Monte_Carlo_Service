@@ -72,7 +72,7 @@ const APP = targetUrl ?? `http://localhost:${PORT}/`;
 const profile = mkdtempSync(join(tmpdir(), "risklens-e2e-"));
 const browser = spawn(browserPath, [
   "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
-  "--window-size=1280,900", `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, "about:blank",
+  "--window-size=1280,900", "--lang=en-US", `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: "ignore" });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -295,6 +295,15 @@ try {
     for (let i = 3; i < d.length; i += 4 * 16) if (d[i] > 0) n++; return n; })()`);
   check("landing: fan graphic drawn in one pass", drawn > 100, `${drawn} sampled non-transparent pixels right after load`);
   check("landing: disclaimer present", await evaluate(`/not investment advice/i.test(document.body.textContent)`));
+  /* 1b. language switch: Turkish and back (choice is remembered across a reload) */
+  await evaluate(`[...document.querySelectorAll(".lang-btn")].find((b) => b.textContent === "TR").click()`);
+  await waitFor(`document.documentElement.lang === "tr"`, 5_000, "Turkish interface");
+  const tr = await evaluate(`({ hero: document.getElementById("hero-title")?.textContent ?? "", nav: document.querySelector(".main-nav")?.textContent ?? "" })`);
+  await send("Page.reload");
+  await waitFor(`document.readyState === "complete" && !!window.__e2e && document.documentElement.lang === "tr"`, 15_000, "Turkish after reload");
+  check("language: Turkish interface and remembered after reload", /Yatırım yapmadan önce/.test(tr.hero) && /Yöntem/.test(tr.nav), tr.hero.slice(0, 60));
+  await evaluate(`[...document.querySelectorAll(".lang-btn")].find((b) => b.textContent === "EN").click()`);
+  await waitFor(`document.documentElement.lang === "en"`, 5_000, "English interface");
 
   /* 2. the 3-step beginner journey and sensitivity panel */
   try {
@@ -362,14 +371,21 @@ try {
       calibration: [...document.querySelectorAll("table")].find((t) => /Calibration backtest/.test(t.querySelector("caption")?.textContent || ""))?.textContent ?? "",
       finding: document.querySelector('[data-testid="calibration-finding"]')?.textContent ?? "",
       rows: document.querySelectorAll("table tbody tr").length,
+      caseRows: [...document.querySelectorAll("table")].find((t) => /Validation cases/.test(t.querySelector("caption")?.textContent || ""))?.querySelectorAll("tbody tr").length ?? 0,
+      pager: !!document.querySelector(".pager"),
     }))()`);
-    const low = report.calibration.map((c) => c.coverage90).filter((x) => x < 0.8);
-    const lowest = Math.round(Math.min(...low) * 100);
-    const highest = Math.round(Math.max(...low) * 100);
+    // Approved calibration target (gates C1/C2): 85–95% inside the nominal 90% band.
+    const covs = report.calibration.map((c) => c.coverage90);
+    const narrow = covs.filter((x) => x < 0.85), wide = covs.filter((x) => x > 0.95);
     check("validation: summary matches report.json", v.summary.includes(`${report.summary.passed} passed`) && v.summary.includes(`${report.summary.failed} failed`), v.summary.replace(/\s+/g, " ").slice(0, 80));
     check("validation: convergence chart rendered", v.convergence.length > 0, v.convergence[0]?.slice(0, 90));
-    check("validation: calibration table shows its measured low and status", low.length > 0 && v.calibration.includes(`${lowest}%`) && /band too narrow/.test(v.calibration));
-    check("validation: too-narrow finding stated plainly", low.length > 0 && new RegExp(`In ${low.length} of ${report.calibration.length} checks the bands were too narrow.*only ${lowest}%${low.length > 1 ? ` to ${highest}%` : ""} of the time`).test(v.finding), v.finding.slice(0, 120));
+    check("validation: calibration table marks bands outside the target", (narrow.length === 0 || /band too narrow/.test(v.calibration)) && (wide.length === 0 || /band too wide/.test(v.calibration)));
+    check(
+      "validation: calibration finding states the measured result plainly",
+      narrow.length + wide.length === 0 || new RegExp(`${narrow.length + wide.length} of ${covs.length} checks landed outside the 85–95% target`).test(v.finding),
+      v.finding.slice(0, 120),
+    );
+    check("validation: cases are paginated (at most 10 rows per page)", v.caseRows <= 10 && (report.cases.length <= 10 || v.pager), `${v.caseRows} rows`);
   } catch (e) {
     check("validation page", false, e.message);
   }

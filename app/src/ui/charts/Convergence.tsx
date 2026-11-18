@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatInt } from "../lib/format";
 import { logLogSlope } from "../lib/validationReport";
 import { useWidth } from "./scale";
+import { t } from "../i18n";
 
 interface Point {
   n: number;
@@ -52,8 +53,8 @@ export function ConvergenceChart({ label, points, fittedSlope }: Props) {
   const xTicks = decades(xLo, xHi).filter((t) => t >= xLo * 0.999 && t <= xHi * 1.001);
   const yTicks = decades(yLo, yHi).filter((t) => t >= yLo && t <= yHi);
 
-  const slopeText = slope !== undefined ? `fitted slope ${slope.toFixed(2)} (ideal -0.50)` : "slope not available";
-  const summary = `${label}: error against number of paths on log-log axes, ${points.length} points from ${formatInt(xLo)} to ${formatInt(xHi)} paths, ${slopeText}.`;
+  const slopeText = slope !== undefined ? t("fitted slope {slope} (ideal -0.50)", { slope: slope.toFixed(2) }) : t("slope not available");
+  const summary = t("{label}: error against number of paths on log-log axes, {n} points from {lo} to {hi} paths, {slope}.", { label, n: points.length, lo: formatInt(xLo), hi: formatInt(xHi), slope: slopeText });
   const a = active !== null ? points[active] : undefined;
 
   return (
@@ -62,19 +63,13 @@ export function ConvergenceChart({ label, points, fittedSlope }: Props) {
         <strong>{label}</strong>
         <span className="small muted"> {slopeText}</span>
       </figcaption>
-      <ul className="legend" aria-label="Chart key" style={{ marginTop: 6 }}>
+      <ul className="legend" aria-label={t("Chart key")} style={{ marginTop: 6 }}>
         <li>
-          <span className="swatch" style={{ background: "var(--s1)", borderRadius: "50%" }} />
-          Measured error
-        </li>
+          <span className="swatch" style={{ background: "var(--s1)", borderRadius: "50%" }} />{t("Measured error")}</li>
         <li>
-          <span className="swatch swatch-line" style={{ borderColor: "var(--c-median)" }} />
-          Expected error (standard error)
-        </li>
+          <span className="swatch swatch-line" style={{ borderColor: "var(--c-median)" }} />{t("Expected error (standard error)")}</li>
         <li>
-          <span className="swatch swatch-dash" style={{ borderColor: "var(--muted)" }} />
-          Ideal slope -1/2
-        </li>
+          <span className="swatch swatch-dash" style={{ borderColor: "var(--muted)" }} />{t("Ideal slope -1/2")}</li>
       </ul>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={summary} style={{ marginTop: 6 }}>
         {yTicks.map((t) => (
@@ -90,9 +85,7 @@ export function ConvergenceChart({ label, points, fittedSlope }: Props) {
             {t >= 1000 ? `${formatInt(t / 1000)}k` : formatInt(t)}
           </text>
         ))}
-        <text className="tick" x={m.left + innerW} y={height - 2} textAnchor="end">
-          paths (log scale)
-        </text>
+        <text className="tick" x={m.left + innerW} y={height - 2} textAnchor="end">{t("paths (log scale)")}</text>
         <line className="axis-line" x1={m.left} x2={m.left + innerW} y1={m.top + innerH} y2={m.top + innerH} />
         <line
           x1={lx(xLo)}
@@ -113,21 +106,21 @@ export function ConvergenceChart({ label, points, fittedSlope }: Props) {
       </svg>
       {a && (
         <div className="tooltip" style={{ top: 70, left: Math.min(lx(a.n) + 10, width - 190) }}>
-          <strong>{formatInt(a.n)} paths</strong>
-          <div>Measured error {sci(a.absError)}</div>
-          <div>Standard error {sci(a.standardError)}</div>
+          <strong>{formatInt(a.n)}{" "}{t("paths")}</strong>
+          <div>{t("Measured error")}{" "}{sci(a.absError)}</div>
+          <div>{t("Standard error")}{" "}{sci(a.standardError)}</div>
         </div>
       )}
       <details className="table-view">
-        <summary>Show the numbers as a table</summary>
+        <summary>{t("Show the numbers as a table")}</summary>
         <div className="scroll-x">
           <table className="data-table">
             <caption className="visually-hidden">{label}</caption>
             <thead>
               <tr>
-                <th scope="col">Paths</th>
-                <th scope="col">Measured error</th>
-                <th scope="col">Standard error</th>
+                <th scope="col">{t("Paths")}</th>
+                <th scope="col">{t("Measured error")}</th>
+                <th scope="col">{t("Standard error")}</th>
               </tr>
             </thead>
             <tbody>

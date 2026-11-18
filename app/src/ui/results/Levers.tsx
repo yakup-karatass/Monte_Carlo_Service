@@ -6,6 +6,7 @@ import type { Estimate, LeverResult, LeverSpec, ModelId, RunRequest } from "../.
 import { simulation } from "../services";
 import { formatInt } from "../lib/format";
 import { changeText, formatLeverValue, LEVER_PATHS, leverSentence, leverSpecs, leverValue } from "../lib/levers";
+import { t } from "../i18n";
 
 interface Props {
   request: RunRequest;
@@ -76,22 +77,17 @@ export function LeversPanel({ request, baseSeed, portfolioId, model, ready, wait
     <section className="section levers" aria-labelledby="levers-title" data-testid="levers">
       <div className="section-head">
         <div>
-          <h2 id="levers-title">What changes the answer</h2>
-          <p>
-            Each line runs the plan again with one input changed and everything else the same, using{" "}
-            {formatInt(LEVER_PATHS)} simulated futures. It shows how much each input matters under these assumptions; it is
-            not a suggestion to change it.
-          </p>
+          <h2 id="levers-title">{t("What changes the answer")}</h2>
+          <p>{t("Each line runs the plan again with one input changed and everything else the same, using")}{" "}
+            {formatInt(LEVER_PATHS)}{" "}{t("simulated futures. It shows how much each input matters under these assumptions; it is not a suggestion to change it.")}</p>
         </div>
       </div>
       {!ready && <p className="muted levers-wait">{waitingText}</p>}
       {state.kind === "error" && (
         <div className="notice notice-error" role="alert">
           <div>
-            <p>The comparisons could not be worked out: {state.message}</p>
-            <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={() => setAttempt((a) => a + 1)}>
-              Try again
-            </button>
+            <p>{t("The comparisons could not be worked out:")}{" "}{state.message}</p>
+            <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={() => setAttempt((a) => a + 1)}>{t("Try again")}</button>
           </div>
         </div>
       )}
@@ -118,8 +114,8 @@ export function LeversPanel({ request, baseSeed, portfolioId, model, ready, wait
       )}
       {state.kind === "done" && (
         <p className="small muted" data-testid="levers-time">
-          {reruns} re-runs in {(state.ms / 1000).toFixed(1)} s.{" "}
-          {hasGoal ? "Figures are the share of simulated futures that reach the goal." : "Figures are the typical (median) ending value."}
+          {reruns}{" "}{t("re-runs in")}{" "}{(state.ms / 1000).toFixed(1)} s.{" "}
+          {hasGoal ? t("Figures are the share of simulated futures that reach the goal.") : t("Figures are the typical (median) ending value.")}
         </p>
       )}
     </section>
@@ -157,7 +153,7 @@ function LeverRow({
           <span className="lever-outcome">
             <span className="num">
               {formatLeverValue(metric, baseline!, base.currency)} <span aria-hidden="true">→</span>
-              <span className="visually-hidden"> becomes </span> <strong>{formatLeverValue(metric, result!.result!, base.currency)}</strong>
+              <span className="visually-hidden">{" "}{t("becomes")}{" "}</span> <strong>{formatLeverValue(metric, result!.result!, base.currency)}</strong>
             </span>
             <span className="lever-change">{changeText(metric, baseline!, result!.result!, base.currency)}</span>
           </span>
@@ -165,9 +161,9 @@ function LeverRow({
         </>
       ) : (
         <span className="lever-outcome lever-status">
-          {status === "pending" && <span className="pulse">Working this out…</span>}
-          {status === "failed" && <>Could not be worked out{result?.reason ? `: ${result.reason}` : "."}</>}
-          {status === "skipped" && <>Not shown{result?.reason ? `: ${result.reason}` : "."}</>}
+          {status === "pending" && <span className="pulse">{t("Working this out…")}</span>}
+          {status === "failed" && <>{t("Could not be worked out")}{result?.reason ? `: ${result.reason}` : "."}</>}
+          {status === "skipped" && <>{t("Not shown")}{result?.reason ? `: ${result.reason}` : "."}</>}
         </span>
       )}
     </li>

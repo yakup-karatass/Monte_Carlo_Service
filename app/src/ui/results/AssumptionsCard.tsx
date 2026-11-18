@@ -4,6 +4,7 @@ import { data } from "../services";
 import { formatInt, formatMoney, formatPct } from "../lib/format";
 import { MODEL_NAMES } from "../lib/wording";
 import { blockLengthText, CaveatList, DevOnlyNotice, licenseLabel } from "../components/DataNotes";
+import { t } from "../i18n";
 
 const IGNORES = [
   "Taxes, which depend on your country and account type.",
@@ -34,63 +35,56 @@ export function AssumptionsCard({ request, result }: { request: RunRequest; resu
     <div className="assumptions" data-testid="assumptions">
       {snapshot && <DevOnlyNotice snapshot={snapshot} />}
       <dl>
-        <dt>Models</dt>
+        <dt>{t("Models")}</dt>
         <dd>
-          {request.models.map((m) => (m === "replay" ? `${MODEL_NAMES[m]} (stress test)` : MODEL_NAMES[m])).join(", ")}
+          {request.models.map((m) => (m === "replay" ? t("{model} (stress test)", { model: t(MODEL_NAMES[m]) }) : t(MODEL_NAMES[m]))).join(", ")}
         </dd>
         {result.studentTDegreesOfFreedom !== undefined && (
           <>
-            <dt>Student-t tails</dt>
+            <dt>{t("Student-t tails")}</dt>
             <dd data-testid="student-t-dof">
-              ν = {result.studentTDegreesOfFreedom} degrees of freedom (fixed, not estimated; a lower ν means fatter tails)
-            </dd>
+              ν = {result.studentTDegreesOfFreedom}{" "}{t("degrees of freedom (fixed, not estimated; a lower ν means fatter tails)")}</dd>
           </>
         )}
         {result.replayWindows !== undefined && (
           <>
-            <dt>Replay windows</dt>
+            <dt>{t("Replay windows")}</dt>
             <dd data-testid="replay-windows">
-              {formatInt(result.replayWindows)} overlapping {request.horizonYears}-year periods from the data
-            </dd>
+              {formatInt(result.replayWindows)}{" "}{t("overlapping")}{" "}{request.horizonYears}{t("-year periods from the data")}</dd>
           </>
         )}
         {result.bootstrapBlockLength && (
           <>
-            <dt>Bootstrap blocks</dt>
+            <dt>{t("Bootstrap blocks")}</dt>
             <dd data-testid="block-length">{blockLengthText(result.bootstrapBlockLength)}</dd>
           </>
         )}
-        <dt>Data</dt>
+        <dt>{t("Data")}</dt>
         <dd>
           {src.kind === "assumptions" && (
-            <>
-              Your own assumptions:
-              <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            <>{t("Your own assumptions:")}<ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
                 {src.assets.map((a) => (
                   <li key={a.id}>
-                    {a.label}: {formatPct(a.expectedAnnualReturn, 1)} expected yearly return, {formatPct(a.annualVolatility, 1)} volatility
-                    {a.source ? ` (source: ${a.source})` : " (no source given)"}
+                    {t(a.label)}: {formatPct(a.expectedAnnualReturn, 1)}{" "}{t("expected yearly return,")}{" "}{formatPct(a.annualVolatility, 1)}{" "}{t("volatility")}{a.source ? ` (source: ${a.source})` : t(" (no source given)")}
                   </li>
                 ))}
               </ul>
             </>
           )}
           {src.kind === "snapshot" && (
-            <>
-              Bundled snapshot {src.snapshotId}
+            <>{t("Bundled snapshot")}{" "}{src.snapshotId}
               {snapshot && `, ${snapshot.period.start} to ${snapshot.period.end}`}.
               {snapshot && (
                 <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
                   {snapshot.assets.map((a) => (
                     <li key={a.id}>
-                      {a.label}: {a.source.name}. License: {a.source.license}
-                      {a.licenseStatus ? ` (${licenseLabel(a.licenseStatus)})` : ""}. Retrieved {a.source.retrieved}.
+                      {t(a.label)}: {a.source.name}{t(". License:")}{" "}{a.source.license}
+                      {a.licenseStatus ? ` (${licenseLabel(a.licenseStatus)})` : ""}{t(". Retrieved")}{" "}{a.source.retrieved}.
                       {a.source.attribution ? ` ${a.source.attribution}` : ""}
                     </li>
                   ))}
                   {snapshot.inflation && (
-                    <li>
-                      Inflation: {snapshot.inflation.source.name}. License: {snapshot.inflation.source.license}.
+                    <li>{t("Inflation:")}{" "}{snapshot.inflation.source.name}{t(". License:")}{" "}{snapshot.inflation.source.license}.
                     </li>
                   )}
                 </ul>
@@ -99,53 +93,47 @@ export function AssumptionsCard({ request, result }: { request: RunRequest; resu
             </>
           )}
           {src.kind === "upload" && (
-            <>
-              Your upload {src.fileName}
-              {upload && `, ${upload.period.start} to ${upload.period.end}`}. Checksum{" "}
-              <span className="hash">{src.checksumSha256.slice(0, 16)}…</span>. You are responsible for its license. Someone
-              opening this scenario without the same file cannot reproduce the result.
-            </>
+            <>{t("Your upload")}{" "}{src.fileName}
+              {upload && `, ${upload.period.start} to ${upload.period.end}`}{t(". Checksum")}{" "}
+              <span className="hash">{src.checksumSha256.slice(0, 16)}…</span>{t(". You are responsible for its license. Someone opening this scenario without the same file cannot reproduce the result.")}</>
           )}
         </dd>
-        <dt>Plan</dt>
+        <dt>{t("Plan")}</dt>
         <dd>
-          {formatMoney(request.initialAmount, request.currency)} at the start,{" "}
+          {formatMoney(request.initialAmount, request.currency)}{" "}{t("at the start,")}{" "}
           {request.monthlyContribution < 0
             ? `${formatMoney(-request.monthlyContribution, request.currency)} withdrawn`
-            : `${formatMoney(request.monthlyContribution, request.currency)} added`}{" "}
-          each month{request.contributionGrowth ? `, rising ${formatPct(request.contributionGrowth, 1)} a year` : ""}, for {request.horizonYears} years.
-        </dd>
-        <dt>Fees</dt>
-        <dd>{formatPct(request.annualFee, 2)} a year, taken monthly</dd>
-        <dt>Inflation</dt>
+            : `${formatMoney(request.monthlyContribution, request.currency)} added`}{" "}{t("each month")}{request.contributionGrowth ? `, rising ${formatPct(request.contributionGrowth, 1)} a year` : ""}{t(", for")}{" "}{request.horizonYears}{" "}{t("years.")}</dd>
+        <dt>{t("Fees")}</dt>
+        <dd>{formatPct(request.annualFee, 2)}{" "}{t("a year, taken monthly")}</dd>
+        <dt>{t("Inflation")}</dt>
         <dd>
           {!request.inflationAdjusted
-            ? "Not taken out: amounts are in future money."
+            ? t("Not taken out: amounts are in future money.")
             : request.inflationAnnual !== undefined
-              ? `Taken out at a fixed ${formatPct(request.inflationAnnual, 1)} a year: amounts are in today's money.`
-              : "Taken out using the inflation series in the data: amounts are in today's money."}
+              ? t("Taken out at a fixed {pct} a year: amounts are in today's money.", { pct: formatPct(request.inflationAnnual, 1) })
+              : t("Taken out using the inflation series in the data: amounts are in today's money.")}
         </dd>
-        <dt>Rebalancing</dt>
-        <dd>{request.rebalancing === "none" ? "Never" : request.rebalancing === "yearly" ? "Once a year" : "Every month"}</dd>
-        <dt>Paths</dt>
-        <dd>{formatInt(p.pathCount)} per portfolio and model</dd>
-        <dt>Engine</dt>
-        <dd>
-          Version {p.engineVersion}, spec {p.specVersion}, {p.workers} {p.workers === 1 ? "worker" : "workers"}
+        <dt>{t("Rebalancing")}</dt>
+        <dd>{request.rebalancing === "none" ? t("Never") : request.rebalancing === "yearly" ? t("Once a year") : t("Every month")}</dd>
+        <dt>{t("Paths")}</dt>
+        <dd>{formatInt(p.pathCount)}{" "}{t("per portfolio and model")}</dd>
+        <dt>{t("Engine")}</dt>
+        <dd>{t("Version")}{" "}{p.engineVersion}{t(", spec")}{" "}{p.specVersion}, {p.workers} {p.workers === 1 ? "worker" : "workers"}
         </dd>
-        <dt>Seed</dt>
+        <dt>{t("Seed")}</dt>
         <dd className="hash">{p.seed}</dd>
-        <dt>Fingerprint</dt>
-        <dd className="hash" title="SHA-256 of the inputs, seed, engine version and data reference">
+        <dt>{t("Fingerprint")}</dt>
+        <dd className="hash" title={t("SHA-256 of the inputs, seed, engine version and data reference")}>
           {p.fingerprint}
         </dd>
-        <dt>Created</dt>
+        <dt>{t("Created")}</dt>
         <dd>{new Date(p.createdAt).toLocaleString()}</dd>
       </dl>
-      <h3>What this ignores</h3>
+      <h3>{t("What this ignores")}</h3>
       <ul className="ignores">
-        {IGNORES.map((t) => (
-          <li key={t}>{t}</li>
+        {IGNORES.map((item) => (
+          <li key={item}>{t(item)}</li>
         ))}
       </ul>
     </div>

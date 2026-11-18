@@ -51,16 +51,13 @@ export function buildEngineSpec(r: RunRequest, data: ResolvedData, seed: string)
     batchSize: BATCH_SIZE,
     seed,
   };
-  if (usesStudentT) warnings.push(STUDENT_T_NOTE);
   if (r.models.includes("replay") && data.kind === "history") warnings.push(replayNote(spec, data.label));
   warnings.push(...dataCaveats(data, spec.portfolios));
   return { spec, warnings };
 }
 
-const STUDENT_T_NOTE =
-  `Student-t model: ${STUDENT_T_DEGREES_OF_FREEDOM} degrees of freedom (fat tails), same means, volatilities and ` +
-  "correlations as the lognormal model. ν is fixed, not estimated: a few decades of monthly data hold too few " +
-  "extreme months, and kurtosis estimates at ν ≈ 5 are very unstable.";
+// The Student-t model is explained on the results page as an information note (studentTInfo in
+// ui/lib/explain.ts), not as a warning: it describes how the model works, not a problem with the run.
 
 /** Replay is a stress test over overlapping windows; it is skipped (by RunState) when there are none. */
 function replayNote(spec: EngineSpec, label: string): string {

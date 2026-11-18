@@ -357,10 +357,11 @@ describe("validation page (A6)", () => {
     expect(screen.getByRole("img", { name: /V7: Goal probability: error against number of paths on log-log axes.*fitted slope -0.50/ })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Benchmarks" })).toHaveTextContent("2.14 s");
     expect(screen.getByRole("table", { name: "Calibration backtest" })).toHaveTextContent("87%");
-    expect(screen.queryByTestId("calibration-finding")).toBeNull(); // 87% is close enough to 90%
+    expect(screen.queryByTestId("calibration-finding")).toBeNull(); // 87% is inside the 85–95% target
     for (const re of FORBIDDEN_PHRASES) expect(document.body.textContent ?? "").not.toMatch(re);
   });
 
+  // The approved calibration target (D7, gates C1/C2) is 85–95% inside the nominal 90% band.
   it("states plainly when the calibration bands were too narrow", () => {
     const calibration = [
       { model: "lognormal" as const, horizonYears: 10, windows: 43, coverage90: 0.674, note: "n" },
@@ -368,8 +369,54 @@ describe("validation page (A6)", () => {
       { model: "lognormal" as const, horizonYears: 10, windows: 79, coverage90: 0.949, note: "long history" },
     ];
     render(<ReportView report={{ ...REPORT, calibration }} dropped={0} />);
-    expect(screen.getByTestId("calibration-finding")).toHaveTextContent(/In 2 of 3 checks the bands were too narrow.*only 65% to 67% of the time/);
+    const finding = screen.getByTestId("calibration-finding");
+    expect(finding).toHaveTextContent(/2 of 3 checks landed outside the 85–95% target/);
+    expect(finding).toHaveTextContent(/In 2, the band was narrower than history needed: the real outcome fell inside it 65% to 67% of the time/);
+    expect(finding).not.toHaveTextContent(/wider/);
+    expect(finding.closest(".notice-info")).not.toBeNull();
     expect(screen.getByRole("table", { name: "Calibration backtest" })).toHaveTextContent(/67% \(band too narrow\)/);
+    expect(screen.getByRole("table", { name: "Calibration backtest" })).not.toHaveTextContent(/95% \(band too/);
     for (const re of FORBIDDEN_PHRASES) expect(document.body.textContent ?? "").not.toMatch(re);
+  });
+
+  it("also states when a band was wider than history needed", () => {
+    const calibration = [
+      { model: "lognormal" as const, horizonYears: 10, windows: 43, coverage90: 0.791, note: "short history" },
+      { model: "lognormal" as const, horizonYears: 10, windows: 79, coverage90: 0.975, note: "long history" },
+    ];
+    render(<ReportView report={{ ...REPORT, calibration }} dropped={0} />);
+    const finding = screen.getByTestId("calibration-finding");
+    expect(finding).toHaveTextContent(/2 of 2 checks landed outside the 85–95% target/);
+    expect(finding).toHaveTextContent(/In 1, the band was narrower than history needed: the real outcome fell inside it 79% of the time/);
+    expect(finding).toHaveTextContent(/In 1, the band was wider than history needed: the real outcome fell inside it 98% of the time/);
+    expect(screen.getByRole("table", { name: "Calibration backtest" })).toHaveTextContent(/98% \(band too wide\)/);
+  });
+
+  it("says when only calibration checks failed, and that the calculations passed", () => {
+    const cases = [
+      { id: "V1", name: "Zero volatility", category: "closed-form" as const, status: "pass" as const },
+      { id: "C1", name: "Calibration lognormal", category: "calibration" as const, status: "fail" as const },
+      { id: "C2", name: "Calibration Student-t", category: "calibration" as const, status: "fail" as const },
+    ];
+    render(<ReportView report={{ ...REPORT, cases, summary: { passed: 1, failed: 2, skipped: 0 } }} dropped={0} />);
+    const summary = screen.getByTestId("failed-summary");
+    expect(summary).toHaveTextContent(/Both failed checks are calibration checks \(C1, C2\)/);
+    expect(summary).toHaveTextContent(/every check of the calculations themselves passed/);
+    expect(summary.closest(".notice-info")).not.toBeNull();
+  });
+
+  it("shows the cases 10 per page", async () => {
+    const user = userEvent.setup();
+    const cases = Array.from({ length: 23 }, (_, i) => ({ id: `V${i + 1}`, name: `Case number ${i + 1}`, category: "closed-form" as const, status: "pass" as const }));
+    render(<ReportView report={{ ...REPORT, cases }} dropped={0} />);
+    const table = () => screen.getByRole("table", { name: /Validation cases/ });
+    expect(within(table()).getAllByRole("row")).toHaveLength(11); // header + 10
+    expect(screen.getAllByText("Showing 1–10 of 23")[0]).toBeInTheDocument();
+    await user.click(screen.getAllByRole("button", { name: "Page 3" })[0]!);
+    expect(within(table()).getAllByRole("row")).toHaveLength(4); // header + 3
+    expect(within(table()).getByRole("row", { name: /V23/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Next" })[0]).toBeDisabled();
+    await user.click(screen.getAllByRole("button", { name: "Previous" })[0]!);
+    expect(within(table()).getByRole("row", { name: /V11/ })).toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 // Beginner explanations on the results page: the "What am I looking at?" guide and the
 // chart key in words beside the fan chart (backlog A2).
 import { guideEntries, lineExplanations, type LineExplanation, type Unit } from "../lib/explain";
+import { t } from "../i18n";
 
 const SWATCH: Record<LineExplanation["key"], { kind: "edge" | "line"; band: string }> = {
   p95: { kind: "edge", band: "var(--c-band-outer)" },
@@ -35,7 +36,7 @@ function LineSwatch({ k }: { k: LineExplanation["key"] }) {
 export function LineKey({ unit }: { unit?: Unit }) {
   return (
     <div className="line-key" data-testid="line-key">
-      <h3>How to read this chart</h3>
+      <h3>{t("How to read this chart")}</h3>
       <dl>
         {lineExplanations(unit).map((l) => (
           <div key={l.key} className="line-key-row">
@@ -57,12 +58,9 @@ export function LineKey({ unit }: { unit?: Unit }) {
 export function Guide({ unit }: { unit?: Unit }) {
   return (
     <details className="guide" data-testid="guide">
-      <summary>What am I looking at?</summary>
+      <summary>{t("What am I looking at?")}</summary>
       <div className="guide-body">
-        <p>
-          A short guide to every chart and number on this page, in plain words. Nothing here is a forecast or advice: it
-          describes what the simulation produced under the assumptions you entered.
-        </p>
+        <p>{t("A short guide to every chart and number on this page, in plain words. Nothing here is a forecast or advice: it describes what the simulation produced under the assumptions you entered.")}</p>
         <dl>
           {guideEntries(unit).map((e) => (
             <div key={e.term} className="guide-row">

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { RunRequest } from "../../contracts/types";
 import { scenarioStore } from "../services";
 import { href } from "../router";
+import { t } from "../i18n";
 
 export function SaveScenario({ request, fingerprint }: { request: RunRequest; fingerprint: string }) {
   const [name, setName] = useState(() => `Plan, ${new Date().toLocaleDateString()}`);
@@ -33,11 +34,11 @@ export function SaveScenario({ request, fingerprint }: { request: RunRequest; fi
   return (
     <form onSubmit={submit} style={{ marginTop: 20 }} noValidate>
       <div className="field" style={{ maxWidth: 520 }}>
-        <label htmlFor="scenario-name">Save these inputs as a scenario</label>
+        <label htmlFor="scenario-name">{t("Save these inputs as a scenario")}</label>
         <p className="hint" id="scenario-hint">
           {persistent === false
-            ? "Storage is not available in this browser, so saved scenarios last until you close this tab."
-            : "Saved in this browser only. Results are not stored; they are recomputed from the inputs and seed."}
+            ? t("Storage is not available in this browser, so saved scenarios last until you close this tab.")
+            : t("Saved in this browser only. Results are not stored; they are recomputed from the inputs and seed.")}
         </p>
         <div className="btn-row" style={{ flexWrap: "nowrap" }}>
           <input
@@ -51,14 +52,11 @@ export function SaveScenario({ request, fingerprint }: { request: RunRequest; fi
               if (state.kind !== "idle") setState({ kind: "idle" });
             }}
           />
-          <button type="submit" className="btn btn-secondary" disabled={state.kind === "saving"}>
-            Save scenario
-          </button>
+          <button type="submit" className="btn btn-secondary" disabled={state.kind === "saving"}>{t("Save scenario")}</button>
         </div>
         <p role="status" className="small" style={{ margin: 0, minHeight: "1.5em" }}>
           {state.kind === "saved" && (
-            <>
-              Scenario saved. <a href={href("saved")}>See saved scenarios</a>
+            <>{t("Scenario saved.")}{" "}<a href={href("saved")}>{t("See saved scenarios")}</a>
             </>
           )}
           {state.kind === "error" && <span className="field-error">{state.message}</span>}

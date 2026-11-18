@@ -4,6 +4,7 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import { formatInt, formatMoney, formatPct } from "../lib/format";
 import { SIMULATED, type Unit } from "../lib/explain";
 import { barPath, linear, niceMax, niceTicks, useWidth } from "./scale";
+import { t } from "../i18n";
 
 interface Props {
   binEdges: number[];
@@ -69,8 +70,8 @@ export function Histogram({ binEdges, counts, goal, currency, title, unit = SIMU
   const fmt = (v: number) => formatMoney(v, currency, true);
   const peak = counts.indexOf(maxCount);
   const summary =
-    `${title}. The most common ending values are around ${formatMoney(((binEdges[peak] ?? 0) + (binEdges[peak + 1] ?? 0)) / 2, currency)}.` +
-    (goal !== undefined ? ` About ${formatPct(shortShare, 0)} of the ${unit.plural} end below the goal of ${formatMoney(goal, currency)}.` : "");
+    t("{title}. The most common ending values are around {value}.", { title, value: formatMoney(((binEdges[peak] ?? 0) + (binEdges[peak + 1] ?? 0)) / 2, currency) }) +
+    (goal !== undefined ? " " + t("About {pct} of the {units} end below the goal of {goal}.", { pct: formatPct(shortShare, 0), units: t(unit.plural), goal: formatMoney(goal, currency) }) : "");
 
   const activeBin =
     active !== null
@@ -80,21 +81,18 @@ export function Histogram({ binEdges, counts, goal, currency, title, unit = SIMU
 
   return (
     <figure className="chart" ref={ref}>
-      <ul className="legend" aria-label="Chart key">
+      <ul className="legend" aria-label={t("Chart key")}>
         <li>
           <span className="swatch" style={{ background: "var(--c-bar)" }} />
-          {goal !== undefined ? `Bars: ${unit.plural} that reach the goal` : `Bars: how many ${unit.plural} end at each value`}
+          {goal !== undefined ? t("Bars: {units} that reach the goal", { units: t(unit.plural) }) : t("Bars: how many {units} end at each value", { units: t(unit.plural) })}
         </li>
         {goal !== undefined && (
           <>
             <li>
               <span className="swatch" style={{ background: "var(--c-short)" }} />
-              {unit.plural[0]!.toUpperCase() + unit.plural.slice(1)} that end below the goal
-            </li>
+              {unit.plural[0]!.toUpperCase() + unit.plural.slice(1)}{" "}{t("that end below the goal")}</li>
             <li>
-              <span className="swatch swatch-dash" style={{ borderColor: "var(--c-goal)" }} />
-              Goal you entered
-            </li>
+              <span className="swatch swatch-dash" style={{ borderColor: "var(--c-goal)" }} />{t("Goal you entered")}</li>
           </>
         )}
       </ul>
@@ -140,8 +138,7 @@ export function Histogram({ binEdges, counts, goal, currency, title, unit = SIMU
               y={m.top - 10}
               textAnchor={x(goal) > width * 0.6 ? "end" : "start"}
             >
-              {formatPct(shortShare, 0)} below goal
-            </text>
+              {formatPct(shortShare, 0)}{" "}{t("below goal")}</text>
           </g>
         )}
       </svg>
@@ -155,10 +152,10 @@ export function Histogram({ binEdges, counts, goal, currency, title, unit = SIMU
           }}
         >
           <strong>
-            {fmt(activeBin.lo)} to {fmt(activeBin.hi)}
+            {fmt(activeBin.lo)}{" "}{t("to")}{" "}{fmt(activeBin.hi)}
           </strong>
           {formatInt(activeBin.count)} {unit.plural} ({formatPct(total > 0 ? activeBin.count / total : 0, 1)})
-          {goal !== undefined && <div>{activeBin.short ? "Below the goal" : "At or above the goal"}</div>}
+          {goal !== undefined && <div>{activeBin.short ? t("Below the goal") : t("At or above the goal")}</div>}
         </div>
       )}
       <p className="visually-hidden" aria-live="polite">
@@ -167,25 +164,24 @@ export function Histogram({ binEdges, counts, goal, currency, title, unit = SIMU
           : ""}
       </p>
       <p className="chart-summary">
-        {summary} Use the arrow keys on the chart to step through the bars.
-      </p>
+        {summary}{" "}{t("Use the arrow keys on the chart to step through the bars.")}</p>
       <details className="table-view">
-        <summary>Show the numbers as a table</summary>
+        <summary>{t("Show the numbers as a table")}</summary>
         <div className="scroll-x">
           <table className="data-table">
             <caption className="visually-hidden">{title}</caption>
             <thead>
               <tr>
-                <th scope="col">Ending value</th>
-                <th scope="col">How many</th>
-                <th scope="col">Share</th>
+                <th scope="col">{t("Ending value")}</th>
+                <th scope="col">{t("How many")}</th>
+                <th scope="col">{t("Share")}</th>
               </tr>
             </thead>
             <tbody>
               {counts.map((c, i) => (
                 <tr key={i}>
                   <th scope="row">
-                    {formatMoney(binEdges[i]!, currency)} to {formatMoney(binEdges[i + 1]!, currency)}
+                    {formatMoney(binEdges[i]!, currency)}{" "}{t("to")}{" "}{formatMoney(binEdges[i + 1]!, currency)}
                   </th>
                   <td>{formatInt(c)}</td>
                   <td>{formatPct(total > 0 ? c / total : 0, 1)}</td>

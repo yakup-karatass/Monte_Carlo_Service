@@ -11,6 +11,7 @@ import { AssetsStep } from "./AssetsStep";
 import { PortfoliosStep } from "./PortfoliosStep";
 import { OptionsStep } from "./OptionsStep";
 import type { StepProps } from "./types";
+import { t } from "../i18n";
 
 export type PresetStatus = { state: "loading" } | { state: "error"; message: string; retry: () => void } | { state: "ok" };
 
@@ -56,27 +57,24 @@ export function InvestStep(props: StepProps & { presetStatus: PresetStatus }) {
         </>
       ) : (
         <Notice kind="info">
-          <p>
-            The return numbers come from {MODE_TEXT[draft.dataMode as keyof typeof MODE_TEXT]}. Change them, and the
-            portfolios, under Advanced below. To go back to the simple ranges, choose "Simple ranges" there.
-          </p>
+          <p>{t("The return numbers come from {source}. Change them, and the portfolios, under Advanced below. To go back to the simple ranges, choose \"Simple ranges\" there.", { source: t(MODE_TEXT[draft.dataMode as keyof typeof MODE_TEXT]) })}</p>
         </Notice>
       )}
 
       <details className="advanced" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} data-testid="advanced">
         <summary>
-          <span>Advanced</span>
-          <span className="advanced-sub">Own numbers, real history, CSV upload, more mixes, fees, inflation, models</span>
+          <span>{t("Advanced")}</span>
+          <span className="advanced-sub">{t("Own numbers, real history, CSV upload, more mixes, fees, inflation, models")}</span>
         </summary>
         <div className="advanced-body">
-          <p className="small muted">The defaults are a sensible start. Change them only if you know what you need.</p>
+          <p className="small muted">{t("The defaults are a sensible start. Change them only if you know what you need.")}</p>
           <AssetsStep {...props} />
           <section aria-labelledby="adv-portfolios">
-            <h3 id="adv-portfolios">{preset ? "Compare more mixes" : "Portfolios"}</h3>
+            <h3 id="adv-portfolios">{preset ? t("Compare more mixes") : t("Portfolios")}</h3>
             <PortfoliosStep {...props} from={preset ? 1 : 0} />
           </section>
           <section aria-labelledby="adv-options">
-            <h3 id="adv-options">Costs, inflation, rebalancing and models</h3>
+            <h3 id="adv-options">{t("Costs, inflation, rebalancing and models")}</h3>
             <OptionsStep {...props} />
           </section>
         </div>
@@ -93,22 +91,16 @@ function PresetLevels({ draft, update, errors, show, presetStatus }: StepProps &
   const p = draft.presets;
   return (
     <fieldset className="choice-group" id="presets">
-      <legend>How might markets go?</legend>
-      <p className="hint" style={{ marginTop: -4 }}>
-        Nobody knows future returns. Pick a range to see what it would mean for your plan; you can try the others after.
-      </p>
+      <legend>{t("How might markets go?")}</legend>
+      <p className="hint" style={{ marginTop: -4 }}>{t("Nobody knows future returns. Pick a range to see what it would mean for your plan; you can try the others after.")}</p>
       {presetStatus.state === "loading" && !p && (
-        <p className="muted" role="status">
-          Loading the ranges…
-        </p>
+        <p className="muted" role="status">{t("Loading the ranges…")}</p>
       )}
       {presetStatus.state === "error" && !p && (
         <Notice kind="error">
-          <p>The ranges could not be loaded: {presetStatus.message}</p>
-          <p>Try again, or enter your own numbers under Advanced.</p>
-          <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={presetStatus.retry}>
-            Try again
-          </button>
+          <p>{t("The ranges could not be loaded:")}{" "}{presetStatus.message}</p>
+          <p>{t("Try again, or enter your own numbers under Advanced.")}</p>
+          <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={presetStatus.retry}>{t("Try again")}</button>
         </Notice>
       )}
       {p && (
@@ -124,18 +116,18 @@ function PresetLevels({ draft, update, errors, show, presetStatus }: StepProps &
                   onChange={() => update((d) => ({ ...d, presetLevel: l.id }))}
                 />
                 <span>
-                  <strong>{l.title}</strong>
-                  <span className="desc">{l.desc}</span>
-                  <span className="desc level-numbers">Average yearly return: {levelNumbers(p, l.id)}.</span>
+                  <strong>{t(l.title)}</strong>
+                  <span className="desc">{t(l.desc)}</span>
+                  <span className="desc level-numbers">{t("Average yearly return:")}{" "}{levelNumbers(p, l.id)}.</span>
                 </span>
               </label>
             ))}
           </div>
           <div className="preset-source" data-testid="preset-source">
             <p>
-              <strong>Where these ranges come from.</strong> {p.method}
+              <strong>{t("Where these ranges come from.")}</strong> {t(p.method)}
             </p>
-            <p>{p.disclosure}</p>
+            <p>{t(p.disclosure)}</p>
           </div>
         </>
       )}
@@ -157,8 +149,8 @@ function MixEditor({ draft, update, errors, show }: StepProps) {
 
   return (
     <fieldset className="choice-group">
-      <legend>How do you split your money?</legend>
-      <div className="quick-mixes" role="group" aria-label="Quick choices">
+      <legend>{t("How do you split your money?")}</legend>
+      <div className="quick-mixes" role="group" aria-label={t("Quick choices")}>
         {QUICK_MIXES.map((m) => (
           <button
             type="button"
@@ -167,14 +159,14 @@ function MixEditor({ draft, update, errors, show }: StepProps) {
             aria-pressed={isMix(m.w)}
             onClick={() => set((x) => ({ ...x, weights: Object.fromEntries(assets.map((a) => [a.id, String(m.w[a.id] ?? 0)])) }))}
           >
-            {m.label}
+            {t(m.label)}
             <span className="chip-sub">{assets.map((a) => m.w[a.id] ?? 0).join(" / ")}</span>
           </button>
         ))}
       </div>
       <div className="weights mix-weights">
         {assets.map((a) => (
-          <Field key={a.id} id={`portfolio-0-${a.id}`} label={a.label} error={show ? errors[`portfolio-0-${a.id}`] : undefined}>
+          <Field key={a.id} id={`portfolio-0-${a.id}`} label={t(a.label)} error={show ? errors[`portfolio-0-${a.id}`] : undefined}>
             {(aria) => (
               <div className="input-affix">
                 <input
@@ -200,12 +192,10 @@ function MixEditor({ draft, update, errors, show }: StepProps) {
       </div>
       <p id="portfolio-0-sum" className={`sum-status ${ok ? "ok" : "bad"}`} aria-live="polite" data-testid="sum-0">
         <Icon name={ok ? "check" : "alert"} size={16} />
-        {ok ? "Adds up to 100%" : `Adds up to ${Math.round(sum * 100) / 100}%. It must be 100%.`}
+        {ok ? t("Adds up to 100%") : `Adds up to ${Math.round(sum * 100) / 100}%. It must be 100%.`}
       </p>
       {draft.portfolios.length > 1 && (
-        <p className="small muted">
-          Plus {draft.portfolios.length - 1} more {draft.portfolios.length === 2 ? "mix" : "mixes"} to compare, under Advanced.
-        </p>
+        <p className="small muted">{t(draft.portfolios.length === 2 ? "Plus {n} more mix to compare, under Advanced." : "Plus {n} more mixes to compare, under Advanced.", { n: draft.portfolios.length - 1 })}</p>
       )}
     </fieldset>
   );
