@@ -213,3 +213,11 @@ files: 31 files passed and 1 skipped; 415 tests passed, 9 expected-fail, 1 skipp
 **Remaining security work:** choose a host and verify the headers live (SEC-01); run the CI workflow once a remote
 exists; add gitleaks (pinned binary) and CODEOWNERS for `app/public/engine/` and `app/public/data/`; decide about
 `engine-0.1.0.wasm` (SEC-13); `cargo audit` locally needs MinGW `dlltool` or the MSVC toolchain (CI runs it on Linux).
+
+## 8. Iteration 3 review (Claude, 2026-11-18)
+
+| ID | Status | What was found | Evidence / next step |
+|---|---|---|---|
+| SEC-14 (new, High per advisory, low real exposure) | **Open, owner decision** | `npm audit --audit-level=high` fails: GHSA-fc5q-39xc-vjpf (ReDoS in `picomatch` extglobs) reaches `vite`, `vitest`, `@vitejs/plugin-react` (6 entries). The advisory marks every version affected; the installed `picomatch@4.0.7` is the latest release, and npm's "fix" is a vitest downgrade. picomatch is build/test tooling only: it never ships in `dist/` and only matches glob patterns from the project's own config, never user input. | The blocking CI audit step will fail until upstream ships a fix. The check was **not** loosened. Options for the owner: wait for a patched release and add an `overrides` pin, or accept the advisory explicitly for dev-only tooling with an expiry date. |
+| SEC-13 recheck | Still fixed | `engine-0.3.0.wasm` (Codex build) and the generated `src/engine-pkg/engine_bg.wasm` contain no user path. | Byte scan, 0 matches. |
+| SEC-01 | Open | No deployment yet. | Close after `DEPLOY.md` steps and the URL-mode e2e pass. |

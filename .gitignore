@@ -11,3 +11,4 @@ data-pipeline/raw/
 validation/out/
 app/.vitest/
 .vitest/
+validation/browser/.vite/

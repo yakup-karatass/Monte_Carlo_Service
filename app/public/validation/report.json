@@ -1,12 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-17T18:52:28.301Z",
+  "generatedAt": "2026-11-18T01:59:40.730Z",
   "engineVersion": "0.3.0",
-  "environment": "local Windows x86_64, rustc 1.100; wasm-bindgen rebuild unavailable",
+  "gitCommit": "465cf25",
+  "environment": "local MINGW64_NT-10.0-26300 x86_64, rustc 1.100.0",
   "summary": {
-    "passed": 19,
-    "failed": 3,
-    "skipped": 10
+    "passed": 30,
+    "failed": 2,
+    "skipped": 0
   },
   "cases": [
     {
@@ -108,10 +109,13 @@
     },
     {
       "id": "V8",
-      "name": "V8 (no result recorded)",
-      "category": "statistical",
-      "status": "skipped",
-      "details": "The vitest suite was not run."
+      "name": "95% interval coverage of the shipped statistics (wasm engine)",
+      "category": "coverage",
+      "status": "pass",
+      "tolerance": "coverage ≥ 92.2% (mean also ≤ 97.8%): 95% ± 4 binomial SE",
+      "expected": "95%",
+      "measured": "terminalMean 95.0%, median 100.0%, goalProbability 96.3%, lossProbability 96.0%",
+      "details": "1000 seeds × 10,000 antithetic paths, 1 asset, 60 months, m = 0.005, σ = 0.045. Closed-form truths from V2. Median and probabilities may over-cover (conservative intervals)."
     },
     {
       "category": "statistical",
@@ -134,66 +138,92 @@
     },
     {
       "id": "V11",
-      "name": "V11 (no result recorded)",
+      "name": "Rust vs NumPy, lognormal: goal template",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.15 (balanced: quantile p5)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11b",
-      "name": "V11b (no result recorded)",
+      "name": "Rust vs NumPy, lognormal: compare template (3 portfolios)",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.51 (all-equity: quantile p5)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11c",
-      "name": "V11c (no result recorded)",
+      "name": "Rust vs NumPy, lognormal: withdrawal plan (ruin)",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.83 (balanced: goalProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11d",
-      "name": "V11d (no result recorded)",
+      "name": "Rust vs NumPy, Student-t (ν = 5): goal template",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.63 (balanced: lossProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11e",
-      "name": "V11e (no result recorded)",
+      "name": "Rust vs NumPy, Student-t (ν = 5): compare template",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.65 (all-equity: quantile p75)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11f",
-      "name": "V11f (no result recorded)",
+      "name": "Rust vs NumPy, Student-t (ν = 5): withdrawal plan",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 0.23 (balanced: goalProbability)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11g",
-      "name": "V11g (no result recorded)",
+      "name": "Rust vs NumPy, stationary bootstrap: goal template",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 2.68 (balanced: quantile p25)",
+      "details": "1 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11h",
-      "name": "V11h (no result recorded)",
+      "name": "Rust vs NumPy, stationary bootstrap: compare template",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "every statistic within 4 SE",
+      "expected": "Rust engine = NumPy reference (independent generator and code)",
+      "measured": "largest |z| = 1.75 (cautious: quantile p5)",
+      "details": "3 portfolio(s); Rust 100000 paths, reference 200000"
     },
     {
       "id": "V11i",
-      "name": "V11i (no result recorded)",
+      "name": "Rust vs NumPy, historical replay (deterministic): every window",
       "category": "cross-implementation",
-      "status": "skipped",
-      "details": "The pytest suite was not run."
+      "status": "pass",
+      "tolerance": "relative difference < 1e-9",
+      "expected": "61 windows × 3 portfolios, identical statistics",
+      "measured": "largest relative difference 3.6e-16"
     },
     {
       "category": "statistical",
@@ -217,10 +247,13 @@
     },
     {
       "id": "V13w",
-      "name": "V13w (no result recorded)",
-      "category": "statistical",
-      "status": "fail",
-      "details": "The wasm suite ran (fail) but this case wrote no result."
+      "name": "Golden vectors (wasm): the WebAssembly build reproduces the native output bits",
+      "category": "golden",
+      "status": "pass",
+      "tolerance": "bit-identical",
+      "expected": "4 stored cases (all 4 models), engine 0.3.0",
+      "measured": "identical",
+      "details": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
     },
     {
       "category": "closed-form",
@@ -324,7 +357,7 @@
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 1139.7,
+      "ms": 1111.2,
       "name": "engine 0.3.0 lognormal (native)",
       "paths": 100000,
       "years": 30
@@ -332,7 +365,7 @@
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 745.7,
+      "ms": 794.3,
       "name": "engine 0.3.0 bootstrap (native)",
       "paths": 100000,
       "years": 30
@@ -340,7 +373,7 @@
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 1658.9,
+      "ms": 1662,
       "name": "engine 0.3.0 studentT (native)",
       "paths": 100000,
       "years": 30
@@ -348,10 +381,42 @@
     {
       "assets": 3,
       "environment": "native release, single thread, windows x86_64",
-      "ms": 0.9,
+      "ms": 0.8,
       "name": "engine 0.3.0 replay (native)",
       "paths": 241,
       "years": 30
+    },
+    {
+      "name": "engine 0.3.0 lognormal (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 1967.1,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.3.0 bootstrap (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 1132.7,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.3.0 studentT (wasm)",
+      "paths": 100000,
+      "years": 30,
+      "assets": 3,
+      "ms": 3150,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
+    },
+    {
+      "name": "engine 0.3.0 replay (wasm)",
+      "paths": 241,
+      "years": 30,
+      "assets": 3,
+      "ms": 1.5,
+      "environment": "wasm in Node v24.21.0 (V8), single thread, win32 x64"
     }
   ],
   "calibration": [

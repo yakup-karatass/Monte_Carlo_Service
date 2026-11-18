@@ -313,7 +313,10 @@ try {
   await openPage(APP);
   await waitFor(`window.__e2e.visible(document.getElementById("hero-title"))`, 10_000, "hero title");
   const wallMs = Date.now() - t0;
-  const fcp = await evaluate(`performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null`);
+  // The paint entry is recorded asynchronously after the frame; wait for it (bounded) instead of racing it.
+  // The 1,500 ms threshold below is unchanged; this only avoids reading the timeline too early.
+  const fcp = await waitFor(`performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null`, 3_000, "paint timing entry")
+    .catch(() => null);
   check("landing: hero visible fast", fcp !== null && fcp < 1500 && wallMs < 5000, `first contentful paint ${fcp?.toFixed(0)} ms, load-to-visible ${wallMs} ms`);
   const drawn = await evaluate(`(() => {
     const c = document.querySelector('[data-testid="hero-canvas"]'); if (!c || !c.width) return 0;

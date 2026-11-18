@@ -165,3 +165,26 @@ finding on the Validation page; `validation/out/` gitignored; root README "How t
 3. Inspect the complete latest Vitest run, verify E2E at 390 px and 1280 px, and measure the lever completion time.
 4. Owner creates/pushes the GitHub repository and Cloudflare Pages project; then run the URL-mode E2E and verify live response headers before closing SEC-01.
 5. After the required design reviews and owner checks, update the savepoint and ask the owner before any commit.
+
+## Verification pass (Claude, 2026-11-18)
+
+Fresh runs in an environment with Python, Edge and the rebuilt engine 0.3.0 package.
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | 0 errors. |
+| Full Vitest | 511 passed, 1 skipped, 0 failed. Fixed: `wording.test.ts` still asserted the iteration-1 headline `41.2%`; CORE-2 (ITERATION_3_PLAN.md) specifies a whole-percent headline, so the assertion now expects `41%`. Interval and wording checks unchanged. |
+| `cargo test --release` / clippy `-D warnings` | 47 passed / clean. |
+| `data-pipeline` pytest | 83 passed. |
+| `reference` pytest (V11) | 11 passed. |
+| `security/test_pipeline_security.py` | 46 passed. |
+| `node scripts/wasm-hashes.mjs check` | 2 archived binaries match SHA256SUMS. SEC-13 byte scan of 0.3.0 and `engine-pkg`: no user path. |
+| `scripts/validate.sh` | Report regenerated: **30 passed, 2 failed, 0 skipped**. V13w now passes (browser package rebuilt). Python and V8 cases ran. Failures are C1/C2 only (see below). |
+| Calibration C1/C2 | Honest fail, unchanged numbers: lognormal and Student-t each 79.1% (43 windows, 1df7c2) and 97.5% (79 windows, 221ae6) vs the 85–95% line. Not tuned. |
+| `npm run build` | Pass. |
+| `npm run e2e` (local production build, Edge) | **36/36 passed**, no console errors, exceptions or CSP violations; framing blocked. Codex's DevTools `Runtime.enable` timeout did not reproduce here (sandbox-specific). Fixed one harness race: the first-contentful-paint entry was read before the browser recorded it (`undefined`); the harness now waits up to 3 s for the entry. The 1,500 ms threshold is unchanged; measured FCP 200 ms. |
+| `npm audit --audit-level=high` | **Fails**: new advisory GHSA-fc5q-39xc-vjpf in `picomatch` (dev tooling only, latest 4.0.7 affected, no fix). Recorded as SEC-14, owner decision; CI gate not loosened. |
+
+Still open: SEC-14 decision, Cloudflare deployment + URL-mode e2e + live headers (SEC-01), lever timing measurement, owner design reviews.
+
+Note on `engine-0.3.0.wasm`: `scripts/validate.sh` rebuilt the engine with wasm-pack's own wasm-bindgen and overwrote the archived binary (new SHA-256 `ee93fd4b…`, golden vectors identical, so numerics unchanged). The rebuild is not byte-identical to Codex's build (`b00fbc29…`, locally built wasm-bindgen-cli 0.2.130). The committed archive and hash were restored; the result fingerprint does not depend on wasm bytes. Owner decision: keep the archive immutable per version (change `build-engine.sh` to refuse overwriting) or let each rebuild re-record it.
