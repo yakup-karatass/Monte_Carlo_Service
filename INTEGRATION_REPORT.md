@@ -199,3 +199,5 @@ Note on `engine-0.3.0.wasm`: `scripts/validate.sh` rebuilt the engine with wasm-
 | T4 lever timing | e2e: 8 re-runs (10,000 paths each) in 0.3 s. |
 | e2e | 35/36. The one failure is the landing first-contentful-paint check (1,688–1,904 ms vs 1,500 ms) under heavy machine load (other apps using CPU). The unchanged HEAD harness shows the same timing, so it is load, not the refactor; earlier today it measured 200 ms. Threshold not changed; re-run on a quiet machine. |
 | Vitest (from an uppercase `C:\` path) | all pass. Note: from a lowercase `c:\` working directory vitest fails every file with "failed to find the current suite" (Windows drive-letter case loads vitest twice); not a code issue, CI unaffected. |
+| e2e re-run (quiet machine, after push) | **36/36 passed**, first contentful paint 236 ms. Confirms the earlier 1.7–1.9 s reading was machine load. |
+| GitHub | Pushed to private `yakup-karatass/Monte_Carlo_Service` (GitHub's initial README commit merged, project README kept). CI runs there on push. |
