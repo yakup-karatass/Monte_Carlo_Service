@@ -67,7 +67,11 @@ jobs:
 
       - name: Dependency audits (blocking)
         run: |
-          (cd app && npm audit --audit-level=high && npm audit signatures)
+          # npm audit: high/critical block; production deps get no exceptions; dev tooling only via the
+          # narrow, expiring allowlist in security/audit-allowlist.json (SEC-14).
+          node --test scripts/audit-check.test.mjs
+          node scripts/audit-check.mjs
+          (cd app && npm audit signatures)
           (cd engine && cargo audit)
 
       - name: Build engine (wasm) and check golden vectors

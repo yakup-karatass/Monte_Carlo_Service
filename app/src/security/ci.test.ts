@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = (p: string) => fileURLToPath(new URL(`../../../${p}`, import.meta.url));
-const ci = readFileSync(root(".github/workflows/ci.yml"), "utf8");
+// Normalise line endings: a Windows checkout (core.autocrlf) must not change what is asserted.
+const ci = readFileSync(root(".github/workflows/ci.yml"), "utf8").replace(/\r\n/g, "\n");
 const steps = ci.split("\n").filter((l) => !l.trim().startsWith("#"));
 const code = steps.join("\n");
 
@@ -37,7 +38,10 @@ describe("CI workflow hardening", () => {
   });
 
   it("runs the blocking audits and the security suites", () => {
-    expect(code).toMatch(/npm audit --audit-level=high/);
+    // SEC-14: the npm audit runs through the allowlist gate (high/critical block, no prod exceptions).
+    expect(code).toMatch(/node scripts\/audit-check\.mjs/);
+    expect(code).toMatch(/node --test scripts\/audit-check\.test\.mjs/);
+    expect(code).not.toMatch(/npm audit --audit-level=(low|moderate|critical)|npm audit \|\| true/);
     expect(code).toMatch(/npm audit signatures/);
     expect(code).toMatch(/cargo audit\b/);
     expect(code).toMatch(/vitest run src\/security/);
@@ -55,7 +59,7 @@ describe("archived engine binaries (SEC-11)", () => {
     const sums = new Map(
       readFileSync(`${dir}/SHA256SUMS`, "utf8")
         .trim()
-        .split("\n")
+        .split(/\r?\n/)
         .map((l) => l.split(/ {2}/).reverse() as [string, string]),
     );
     const wasm = readdirSync(dir).filter((f) => f.endsWith(".wasm"));
@@ -64,5 +68,15 @@ describe("archived engine binaries (SEC-11)", () => {
       expect(sums.get(f), f).toBe(createHash("sha256").update(readFileSync(`${dir}/${f}`)).digest("hex"));
     }
     expect([...sums.keys()].sort()).toEqual(wasm.sort());
+  });
+});
+
+describe("npm audit allowlist (SEC-14)", () => {
+  it("is valid, narrow and never covers more than one exact advisory per entry", async () => {
+    // @ts-expect-error plain ESM script without type declarations
+    const { validateAllowlist } = await import("../../../scripts/audit-check.mjs");
+    const list = JSON.parse(readFileSync(root("security/audit-allowlist.json"), "utf8"));
+    expect(validateAllowlist(list)).toEqual([]);
+    expect(list.entries.length).toBeLessThanOrEqual(3);
   });
 });
