@@ -4,8 +4,7 @@ An in-browser tool that runs at least 100,000 Monte Carlo scenarios in a few sec
 
 **Status:** iteration 3 complete and verified (see [INTEGRATION_REPORT.md](INTEGRATION_REPORT.md)). Runs locally as a production build; public hosting is prepared but not switched on yet ([LAUNCH_PLAN.md](LAUNCH_PLAN.md)).
 
-<!-- Replace OWNER after the repository is pushed. -->
-[![CI](https://github.com/OWNER/Monte_Carlo_Service/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/Monte_Carlo_Service/actions/workflows/ci.yml)
+[![CI](https://github.com/yakup-karatass/Monte_Carlo_Service/actions/workflows/ci.yml/badge.svg)](https://github.com/yakup-karatass/Monte_Carlo_Service/actions/workflows/ci.yml)
 
 ## What it does, in three steps
 
