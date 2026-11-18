@@ -75,3 +75,31 @@ Kept for reference; the finance tool above is the chosen project.
 | Monte Carlo tree search for LLMs/diffusion (paper reproduction) | Highest prestige but highest risk; possible later side project |
 | Mobile app | Doesn't show Monte Carlo depth alone; planned as a thin client later |
 | MCMC visual playground | Good for teaching, less practical relevance |
+
+## 8. Launch drafts (2026-11-18, for the owner to edit)
+
+*Numbers come from INTEGRATION_REPORT.md and app/public/validation/report.json. Wording follows risks_and_compliance.md §3: describe what the tool shows, never tell readers what to invest in.*
+
+### LinkedIn post 1: the launch
+
+> I built RiskLens: a Monte Carlo engine for investment plans that runs entirely in your browser.
+>
+> You describe a plan in three steps (what you put in, what you invest in, for how long), and it simulates 100,000 possible futures in about a second. The first thing you see is the answer: the chance of reaching your goal, with its range, a typical outcome, a bad case, and the chance of losing money. Below that: which single change moves the answer most.
+>
+> Under the hood:
+> • Rust compiled to WebAssembly, split across Web Workers, with deterministic seeds: the same inputs give bit-identical results on any number of cores
+> • four return models (lognormal, Student-t, stationary bootstrap, historical replay)
+> • a validation report built in CI: golden vectors, an independent Python reference implementation, convergence tests
+> • a strict Content Security Policy, Trusted Types and a 36-check end-to-end test in a headless browser
+>
+> The part I'm proudest of is a test that fails. A calibration backtest checks whether the "90% range" really contained 90% of real historical 10-year outcomes. It came out at 79% on one dataset and 97.5% on another. I didn't tune it until it passed. It's on the validation page, with the reason: overlapping windows leave only 5–8 independent outcomes.
+>
+> Educational tool, not financial advice. [link / demo video]
+
+### LinkedIn post 2 (a week later): the calibration story
+Hook: "My Monte Carlo model's 90% range only held 79% of the time. Here's what I learned." Content: expanding-window backtest, why parameter uncertainty widened the bands (65% → 79%), why 1926–2025 data overshoots (the 1930s inflate volatility), and why 43 overlapping windows are about 5 independent tests. Ends with what a non-expert should take from a range.
+
+### CV bullets
+- Built RiskLens, an in-browser Monte Carlo investment-risk engine (Rust → WebAssembly, React/TypeScript): 100,000 simulated paths in ~1 s across Web Workers, bit-identical results for any worker count.
+- Designed a validation pipeline (golden vectors, independent Python reference, convergence and calibration backtests) published as a report in the app; kept a failing calibration gate honest rather than tuning it.
+- Hardened the static site (CSP, Trusted Types, framing protection, worker message validation, pinned data hashes, CI dependency gates); 500+ automated tests including a headless-browser end-to-end suite.

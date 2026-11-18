@@ -1,5 +1,7 @@
 # Deploy RiskLens to Cloudflare Pages
 
+> **Status (2026-11-18): deferred by the owner; not ready as written.** The site runs locally with `cd app && npm run serve` (production build with the same `_headers`). Before using this guide, fix the build route: Cloudflare's git build image has no Rust or wasm-pack, and `app/src/engine-pkg/` is not committed, so `npm run build` there would try to compile the engine and fail. The recommended route (LAUNCH_PLAN.md R1, TODOS.md) is to let GitHub Actions build and test, then upload `app/dist` with `wrangler pages deploy` (needs a Cloudflare API token as a GitHub secret).
+
 This project is a static Vite site. Cloudflare Pages serves the contents of `app/dist/`; the build also writes `dist/_headers`, which supplies the security headers needed to block framing (SEC-01). The app has no server-side functions or secrets.
 
 ## 1. Create the repository and Cloudflare project

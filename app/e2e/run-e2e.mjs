@@ -17,10 +17,11 @@
 //   6. a cross-origin page cannot frame the app (frame-ancestors 'none').
 // Exit status 0 only if every check passed. A JSON summary is printed at the end.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
-import { createServer } from "node:http";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createStaticServer } from "../scripts/static-server.mjs";
+import { createServer } from "node:http"; // the cross-origin framing page (step 6)
 import { tmpdir } from "node:os";
-import { extname, join, normalize } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const dist = fileURLToPath(new URL("../dist/", import.meta.url));
@@ -61,40 +62,9 @@ if (!browserPath) {
   process.exit(2);
 }
 
-/* ---------- static server with the _headers file ---------- */
-function parseHeaders(text) {
-  const rules = [];
-  let current;
-  for (const line of text.split("\n")) {
-    if (!line.trim() || line.trim().startsWith("#")) continue;
-    if (!line.startsWith(" ")) rules.push((current = { pattern: line.trim(), headers: {} }));
-    else if (current) {
-      const i = line.indexOf(":");
-      current.headers[line.slice(0, i).trim()] = line.slice(i + 1).trim();
-    }
-  }
-  return rules;
-}
+/* ---------- static server with the _headers file (shared with `npm run serve`) ---------- */
 // E2E_NO_HEADERS=1 serves without _headers (self-test: the framing check must then fail).
-const headerRules = process.env.E2E_NO_HEADERS !== "1" && existsSync(join(dist, "_headers")) ? parseHeaders(readFileSync(join(dist, "_headers"), "utf8")) : [];
-const matches = (pattern, path) => (pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : path === pattern);
-const TYPES = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
-  ".wasm": "application/wasm", ".svg": "image/svg+xml", ".map": "application/json", ".png": "image/png",
-};
-const server = createServer((req, res) => {
-  const urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
-  const rel = urlPath === "/" ? "index.html" : urlPath.slice(1);
-  const file = normalize(join(dist, rel));
-  if (!file.startsWith(normalize(dist)) || rel.startsWith("_headers") || !existsSync(file) || statSync(file).isDirectory()) {
-    res.writeHead(404, { "Content-Type": "text/plain" }).end("not found");
-    return;
-  }
-  const headers = { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream", "Cache-Control": "no-store" };
-  for (const rule of headerRules) if (matches(rule.pattern, urlPath)) Object.assign(headers, rule.headers);
-  headers["Cache-Control"] = "no-store"; // the test must always see the current build
-  res.writeHead(200, headers).end(readFileSync(file));
-});
+const { server } = createStaticServer({ dist, useHeaders: process.env.E2E_NO_HEADERS !== "1" });
 if (!targetUrl) await new Promise((r) => server.listen(PORT, "127.0.0.1", r));
 const APP = targetUrl ?? `http://localhost:${PORT}/`;
 
@@ -260,7 +230,8 @@ async function runBeginnerFlow() {
     };
   })()`);
   check("beginner results: headline and answer-first order", result.headline && result.order);
-  check("beginner results: all eight levers finish", result.doneLevers === 8, `${result.doneLevers} complete`);
+  const leverTime = await evaluate(`document.querySelector('[data-testid="levers-time"]')?.textContent?.match(/(\\d+) re-runs in ([\\d.]+) s/)?.slice(1) ?? null`);
+  check("beginner results: all eight levers finish", result.doneLevers === 8, `${result.doneLevers} complete${leverTime ? `, ${leverTime[0]} re-runs in ${leverTime[1]} s (LAUNCH_PLAN T4)` : ""}`);
   check("beginner results: at most one warning above the fold", result.warnings <= 1, `${result.warnings} warnings`);
   check("beginner results: details start folded", result.detailsClosed);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

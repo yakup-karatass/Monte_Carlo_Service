@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "validate": "bash ../scripts/validate.sh",
-    "e2e": "npm run build && node e2e/run-e2e.mjs"
+    "e2e": "npm run build && node e2e/run-e2e.mjs",
+    "serve": "npm run build && node scripts/serve.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

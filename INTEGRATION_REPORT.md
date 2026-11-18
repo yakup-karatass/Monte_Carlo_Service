@@ -188,3 +188,14 @@ Fresh runs in an environment with Python, Edge and the rebuilt engine 0.3.0 pack
 Still open: SEC-14 decision, Cloudflare deployment + URL-mode e2e + live headers (SEC-01), lever timing measurement, owner design reviews.
 
 Note on `engine-0.3.0.wasm`: `scripts/validate.sh` rebuilt the engine with wasm-pack's own wasm-bindgen and overwrote the archived binary (new SHA-256 `ee93fd4b…`, golden vectors identical, so numerics unchanged). The rebuild is not byte-identical to Codex's build (`b00fbc29…`, locally built wasm-bindgen-cli 0.2.130). The committed archive and hash were restored; the result fingerprint does not depend on wasm bytes. Owner decision: keep the archive immutable per version (change `build-engine.sh` to refuse overwriting) or let each rebuild re-record it.
+
+## Launch plan work (Claude, 2026-11-18, LAUNCH_PLAN.md)
+
+| Item | Result |
+|---|---|
+| Calibration "error" (Codex note) | Checked: not an implementation bug. Parameter uncertainty is applied (fixed-mean vs uncertainty: 65.1% → 79.1% on 1df7c2, 94.9% → 97.5% on 221ae6, 4,000-path rerun). No look-ahead (estimation uses months before each start). Misses on 1df7c2 are mostly above the band (7 of 9): calm 1962–72 estimates meet the 1980s–90s bull market. Only ~5 / ~8 independent outcomes. Gate unchanged, honest fail. |
+| T2 SEC-14 audit gate | `node scripts/audit-check.mjs` PASS (1 allowlisted dev advisory, production clean); `node --test scripts/audit-check.test.mjs` 11/11. |
+| T3 `npm run serve` | Shared `app/scripts/static-server.mjs` used by serve and e2e; `staticServer.test.ts` 4/4 (headers incl. CRLF, traversal 404, malformed URL 400). |
+| T4 lever timing | e2e: 8 re-runs (10,000 paths each) in 0.3 s. |
+| e2e | 35/36. The one failure is the landing first-contentful-paint check (1,688–1,904 ms vs 1,500 ms) under heavy machine load (other apps using CPU). The unchanged HEAD harness shows the same timing, so it is load, not the refactor; earlier today it measured 200 ms. Threshold not changed; re-run on a quiet machine. |
+| Vitest (from an uppercase `C:\` path) | all pass. Note: from a lowercase `c:\` working directory vitest fails every file with "failed to find the current suite" (Windows drive-letter case loads vitest twice); not a code issue, CI unaffected. |
