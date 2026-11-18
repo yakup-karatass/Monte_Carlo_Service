@@ -1,4 +1,4 @@
-"""Security review (SECURITY_REVIEW.md): the offline data pipeline's download and zip handling.
+"""Security review (docs/SECURITY_REVIEW.md): the offline data pipeline's download and zip handling.
 
 Run from the repo root:  python -m pytest security/test_pipeline_security.py -q
 No network access: every test works on in-memory bytes or on the static source table.

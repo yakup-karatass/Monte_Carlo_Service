@@ -19,7 +19,7 @@ export function cholesky(m: number[][]): number[][] | null {
   return L;
 }
 
-/** Wilson score interval (methodology.md §5.1), z = 1.96. */
+/** Wilson score interval (docs/methodology.md §5.1), z = 1.96. */
 export function wilson(k: number, n: number, z = 1.96): { value: number; ciLow: number; ciHigh: number } {
   if (n <= 0) return { value: 0, ciLow: 0, ciHigh: 1 };
   const p = k / n;

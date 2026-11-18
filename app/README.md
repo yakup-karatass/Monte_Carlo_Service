@@ -93,7 +93,7 @@ Aqua sits below 3:1 on the light surface, so portfolio identity is always backed
 
 ## Copy rules
 
-UI strings follow `risks_and_compliance.md` §3: no "you should", "we recommend", "best" or
+UI strings follow the project wording rules: no "you should", "we recommend", "best" or
 "guaranteed"; results say "under these assumptions"; every interval says it covers simulation
 error only; the educational disclaimer is on every results view. `src/ui/__tests__/` renders each
 page and fails if a forbidden phrase appears.

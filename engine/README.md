@@ -1,6 +1,6 @@
 # engine: Monte Carlo simulation engine (Rust → WebAssembly)
 
-Implements [architectural_design.md](../architectural_design.md) ADR-002…ADR-009 and [methodology.md](../methodology.md) §2–§4.
+Implements [architectural_design.md](../docs/architectural_design.md) ADR-002…ADR-009 and [methodology.md](../docs/methodology.md) §2–§4.
 `ENGINE_VERSION = "0.2.0"` (`src/lib.rs`, equal to the crate version; a test enforces it). Bump it whenever numeric output can change. The V13 golden vectors fail when you must.
 
 ## Commands

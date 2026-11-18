@@ -1,6 +1,6 @@
 """NumPy reference implementation of the engine's models (ADR-012), used as a test oracle.
 
-Written from methodology.md §2 and §3, independently of the Rust engine:
+Written from docs/methodology.md §2 and §3, independently of the Rust engine:
 - random numbers: NumPy PCG64 (not ChaCha8), no antithetic pairs;
 - correlated shocks: covariance factor from an SVD (not a Cholesky factor);
 - Student-t: chi-square draws from NumPy (not Marsaglia-Tsang);

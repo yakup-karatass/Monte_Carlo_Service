@@ -1,6 +1,6 @@
 # Security tests
 
-Automated checks from the security review (`../SECURITY_REVIEW.md`). They add tests only and change no
+Automated checks from the security review (`../docs/SECURITY_REVIEW.md`). They add tests only and change no
 application source.
 
 ## Where they are

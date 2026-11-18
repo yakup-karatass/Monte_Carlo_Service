@@ -6,7 +6,7 @@ const est = (value: number, half: number) => ({ value, ciLow: value - half, ciHi
 describe("headline wording", () => {
   it("states the goal probability in plain words with its range", () => {
     const h = goalHeadline(est(0.412, 0.003), 150000, "EUR", 15, false);
-    // Iteration 3 CORE-2 (ITERATION_3_PLAN.md): the headline figure is a whole percent; the interval keeps its precision.
+    // Answer-first results: the headline figure is a whole percent; the interval keeps its precision.
     expect(h.figure).toBe("41%");
     expect(h.sentence).toMatch(/of simulated paths reach .*150\W?000 within 15 years, under these assumptions\./);
     expect(h.interval).toBe("The simulation puts this between 40.9% and 41.5%.");

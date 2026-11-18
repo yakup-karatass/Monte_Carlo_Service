@@ -1,4 +1,4 @@
-"""Sanity checks run on a snapshot before it is written (data_sources.md section 7)."""
+"""Sanity checks run on a snapshot before it is written (docs/data_sources.md section 7)."""
 
 from __future__ import annotations
 

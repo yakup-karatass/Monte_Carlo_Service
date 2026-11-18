@@ -1,6 +1,6 @@
 // SHARED CONTRACT between the frontend, backend (simulation) and database (data) layers.
-// Source of truth: architectural_design.md §7 and DEVELOPMENT_PLAN.md.
-// Do not change this file without the orchestrator's approval; record every change in DEVELOPMENT_PLAN.md §6.
+// Source of truth: docs/architectural_design.md §7. The UI, simulation and data layers all code
+// against these interfaces; change them deliberately and update every implementation together.
 
 export type AssetId = string;
 /** Iteration 2 adds "studentT" (correlated fat tails, methodology §3.3) and "replay" (historical sequence stress test, §3.4). */
@@ -203,7 +203,7 @@ export interface SnapshotAsset {
   transform: string;
   /**
    * Whether the series may be redistributed commercially. "development-only" = allowed for
-   * development, not cleared for a commercial release (data_sources.md §7). Absent = not recorded.
+   * development, not cleared for a commercial release (docs/data_sources.md §7). Absent = not recorded.
    */
   licenseStatus?: "development-only" | "cleared";
   /** Short, user-facing limitations of the series (e.g. smoothing that understates risk). Shown with results. */
@@ -251,7 +251,7 @@ export interface UploadedDataset extends Snapshot {
 export interface DataApi {
   listSnapshots(): Promise<SnapshotManifestEntry[]>;
   loadSnapshot(snapshotId: string): Promise<Snapshot>;
-  /** Parses and validates a CSV (data_sources.md §8). Throws Error with a readable message on invalid input. */
+  /** Parses and validates a CSV (docs/data_sources.md §8). Throws Error with a readable message on invalid input. */
   parseReturnsCsv(file: File | string, fileName?: string): Promise<{ dataset: UploadedDataset; warnings: string[] }>;
   /** Uploaded datasets are kept in memory for the session only. */
   getUploadedDataset(checksumSha256: string): UploadedDataset | undefined;

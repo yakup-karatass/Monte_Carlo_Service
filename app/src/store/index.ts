@@ -1,4 +1,4 @@
-// Saved scenarios (ScenarioStore in contracts/types.ts; architectural_design.md section 6.6).
+// Saved scenarios (ScenarioStore in contracts/types.ts; docs/architectural_design.md section 6.6).
 // Raw IndexedDB, no dependency. Stores RunRequests and the last fingerprint only, never results.
 // Never throws because storage is missing: if IndexedDB is unavailable (private windows, blocked
 // storage, sandboxed iframes) or fails mid-session, it switches to an in-memory store for the rest

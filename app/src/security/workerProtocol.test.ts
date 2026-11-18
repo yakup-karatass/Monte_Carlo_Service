@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Security review (SECURITY_REVIEW.md): the worker message handlers must answer malformed
+// Security review (docs/SECURITY_REVIEW.md): the worker message handlers must answer malformed
 // messages with an error and keep serving later, well-formed messages. Uses a fake engine module
 // so it tests the protocol layer only.
 import { describe, expect, it } from "vitest";

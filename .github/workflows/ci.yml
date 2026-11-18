@@ -2,7 +2,7 @@
 # validation report (ITERATION_2_BACKLOG A6). The report is uploaded as an artifact; copy it into
 # app/public/validation/report.json for a release build.
 #
-# Hardening (SECURITY_REVIEW.md §3): read-only token, every action pinned by full commit SHA,
+# Hardening (docs/SECURITY_REVIEW.md §3): read-only token, every action pinned by full commit SHA,
 # no persisted git credentials, `npm ci --ignore-scripts`, `cargo --locked`, blocking audits.
 # Untrusted input: nothing from `github.event.*` is interpolated into `run:` scripts.
 # Never switch this workflow to `pull_request_target` or `workflow_run`.

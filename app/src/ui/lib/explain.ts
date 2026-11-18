@@ -1,5 +1,5 @@
 // Beginner explanations for every line, band and number on the results page (backlog A2).
-// Written for readers with no finance background. Wording rules (risks_and_compliance.md §3):
+// Written for readers with no finance background. Wording rules (no advice language; enforced by FORBIDDEN_PHRASES in src/ui/lib/wording.ts):
 // describe what the simulation shows, never what to do, never a prediction.
 
 /** What one "future" is called: simulated futures, or real past periods for the replay. */

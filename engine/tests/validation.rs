@@ -1,4 +1,4 @@
-//! Statistical validation suite (methodology.md §6). Tolerance: 4 standard errors.
+//! Statistical validation suite (docs/methodology.md §6). Tolerance: 4 standard errors.
 //! Every case is recorded for the validation report (`common::report`).
 
 use engine::convert::arithmetic_to_monthly_log;

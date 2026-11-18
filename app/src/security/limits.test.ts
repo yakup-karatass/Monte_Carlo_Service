@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Security review (SECURITY_REVIEW.md): hostile RunRequests and EngineSpecs (resource exhaustion,
+// Security review (docs/SECURITY_REVIEW.md): hostile RunRequests and EngineSpecs (resource exhaustion,
 // non-finite numbers, oversized shapes) are rejected at both layers: the app validator and the
 // engine's own validation behind the wasm boundary (which must never trust its caller).
 import { readFileSync } from "node:fs";

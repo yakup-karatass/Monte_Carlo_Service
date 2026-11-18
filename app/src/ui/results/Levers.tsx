@@ -1,6 +1,6 @@
 // "What changes the answer" (DEF-1). After the main run finishes, re-runs the plan with one input
 // moved at a time (simulation.runLevers, 10,000 paths each) and describes each result in a plain
-// sentence with a small bar. Describes, never recommends (risks_and_compliance.md §3).
+// sentence with a small bar. Describes, never recommends (no advice language).
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Estimate, LeverResult, LeverSpec, ModelId, RunRequest } from "../../contracts/types";
 import { simulation } from "../services";

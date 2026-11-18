@@ -61,7 +61,7 @@ For each path, for t = 1..T, in this order:
 - Default ν estimated from data or set to 5; shown on the assumptions card.
 
 ### 3.4 Historical sequence replay (v2) [Sourced idea, Background method]
-- Run the plan over every historical window of length T, in order. This shows real sequence risk (see [monte_carlo_research.md](monte_carlo_research.md) §6).
+- Run the plan over every historical window of length T, in order. This shows real sequence risk (see monte_carlo_research.md §6).
 - The number of scenarios is limited by history (for example 100 years of monthly data and a 30-year horizon give about 840 overlapping windows, which are not independent). Present it as a **stress test**, not as a probability estimate.
 
 ### 3.5 Why several models [Sourced]
@@ -166,7 +166,7 @@ Publish the result whatever it shows. A tool that admits where its bands were to
 ## 9. Citation policy
 
 - The public methodology page cites **only sources that have been read in full**.
-- Every method states its source. Current candidates (from [monte_carlo_research.md](monte_carlo_research.md) §6 and §7, to be read before citing):
+- Every method states its source. Current candidates (from monte_carlo_research.md §6 and §7, to be read before citing):
   - Kitces articles on fat tails and sequence risk.
   - Bootstrap and VaR papers listed in research §6.
   - Rand book on parallel random number generation.

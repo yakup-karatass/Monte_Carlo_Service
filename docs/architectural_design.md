@@ -2,7 +2,7 @@
 
 *Status: accepted design, revised 2026-11-17 after a web check (log in §15). Nothing is implemented yet. Performance figures are estimates until benchmarked.*
 
-Related documents: [product_vision.md](product_vision.md) (what users see), [methodology.md](methodology.md) (the math), [data_sources.md](data_sources.md) (market data), [roadmap.md](roadmap.md) (build order).
+Related documents: product_vision.md (what users see), [methodology.md](methodology.md) (the math), [data_sources.md](data_sources.md) (market data), roadmap.md (build order).
 
 ---
 
@@ -116,7 +116,7 @@ Each decision is listed with its context, the choice, and its consequences.
 - **Consequences:** Good perceived speed and a visible demonstration of convergence. Interim results must be clearly labelled as such.
 
 ### ADR-008: Several return models, run side by side
-- **Context:** No single model is right. Fat tails, sequence risk and estimation error all matter (see [monte_carlo_research.md](monte_carlo_research.md) §6).
+- **Context:** No single model is right. Fat tails, sequence risk and estimation error all matter (see monte_carlo_research.md §6).
 - **Decision:** v1 ships two models (historical block bootstrap and parametric lognormal). v2 adds correlated Student-t and historical sequence replay. A **model agreement panel** shows the headline metric under each model.
 - **Consequences:** Run time multiplies by the number of models; run models sequentially and show the primary one first. Details in [methodology.md](methodology.md) §3.
 
@@ -143,11 +143,11 @@ Each decision is listed with its context, the choice, and its consequences.
 ### ADR-013: Frontend stack: TypeScript, React, Vite
 - **Context:** Common, well-documented, easy to hire for and showcase.
 - **Decision:** TypeScript + React + Vite. A charting library chosen after a performance test (render a 100,000-value histogram and a 30-year fan chart smoothly). Web Workers wrapped in a small typed client.
-- **Consequences:** Charting library choice is still open (see [open_questions.md](open_questions.md)).
+- **Consequences:** Charting library choice is still open (see open_questions.md).
 
 ### ADR-014: Educational framing, no advice language
 - **Context:** No reliable regulatory text was found; output could be read as investment advice.
-- **Decision:** All copy says "under these assumptions", never "you should". Every results page carries an "educational, hypothetical, not advice" notice. See [risks_and_compliance.md](risks_and_compliance.md).
+- **Decision:** All copy says "under these assumptions", never "you should". Every results page carries an "educational, hypothetical, not advice" notice. See risks_and_compliance.md.
 - **Consequences:** Product copy must be reviewed against a wording checklist.
 
 ### ADR-015: Bring your own data, processed only in the browser
@@ -221,7 +221,7 @@ pub trait ReturnModel {
 - Emits interim and final `RunResult`s.
 
 ### 6.5 UI layer (`app/src/ui/`)
-Pages and components are specified in [product_vision.md](product_vision.md) §5. The UI only consumes `RunResult`; it never touches the engine directly.
+Pages and components are specified in product_vision.md §5. The UI only consumes `RunResult`; it never touches the engine directly.
 
 ### 6.6 Scenario store (`app/src/store/`)
 IndexedDB, wrapped in try/catch; the app must work when storage is unavailable (private windows). Stores saved `RunRequest`s and the last fingerprint, never results that cannot be regenerated.

@@ -1,4 +1,4 @@
-// Security review (SECURITY_REVIEW.md): data-supplied strings (snapshot labels, caveats, license
+// Security review (docs/SECURITY_REVIEW.md): data-supplied strings (snapshot labels, caveats, license
 // names/URLs, CSV headers) render as inert text; URL fields accept only http(s); parsers stay
 // linear on pathological input; nothing pollutes Object.prototype.
 import { render } from "@testing-library/react";

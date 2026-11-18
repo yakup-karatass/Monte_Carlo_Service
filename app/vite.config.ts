@@ -2,7 +2,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Strict Content Security Policy for the built site (architectural_design.md §11).
+// Strict Content Security Policy for the built site (docs/architectural_design.md §11).
 // Not applied in dev, where React Refresh needs an inline script.
 // 'wasm-unsafe-eval' lets the worker compile engine.wasm; no third-party origins at all.
 // style-src has no 'unsafe-inline' (SEC-02): React's style={} props go through the CSSOM, which CSP

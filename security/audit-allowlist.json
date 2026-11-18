@@ -1,5 +1,5 @@
 {
-  "_comment": "Narrow npm audit exceptions (SEC-14, LAUNCH_PLAN.md R2). Each entry names one advisory and one package, says why, and expires at most 90 days after it was added. Production dependencies never get exceptions. Checked by scripts/audit-check.mjs.",
+  "_comment": "Narrow npm audit exceptions (SEC-14). Each entry names one advisory and one package, says why, and expires at most 90 days after it was added. Production dependencies never get exceptions. Checked by scripts/audit-check.mjs.",
   "entries": [
     {
       "id": "GHSA-fc5q-39xc-vjpf",

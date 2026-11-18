@@ -1,6 +1,6 @@
-// Plain-language sentences for results. Rules (risks_and_compliance.md §3): no advice wording,
+// Plain-language sentences for results. Rules (no advice language; FORBIDDEN_PHRASES below): no advice wording,
 // no certainty, always "under these assumptions", and every interval says it covers
-// simulation error only (methodology.md §5.5).
+// simulation error only (docs/methodology.md §5.5).
 
 import type { Estimate, ModelId } from "../../contracts/types";
 import { formatInt, formatMoney, formatPct } from "./format";
@@ -141,7 +141,7 @@ export function stressHeadline(
   };
 }
 
-/** Words that must never appear in UI copy (risks_and_compliance.md §3, wording checklist). */
+/** Words that must never appear in UI copy (project wording rules). */
 export const FORBIDDEN_PHRASES = [
   /you should/i,
   /we recommend/i,

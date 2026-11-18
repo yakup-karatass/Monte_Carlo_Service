@@ -231,7 +231,7 @@ async function runBeginnerFlow() {
   })()`);
   check("beginner results: headline and answer-first order", result.headline && result.order);
   const leverTime = await evaluate(`document.querySelector('[data-testid="levers-time"]')?.textContent?.match(/(\\d+) re-runs in ([\\d.]+) s/)?.slice(1) ?? null`);
-  check("beginner results: all eight levers finish", result.doneLevers === 8, `${result.doneLevers} complete${leverTime ? `, ${leverTime[0]} re-runs in ${leverTime[1]} s (LAUNCH_PLAN T4)` : ""}`);
+  check("beginner results: all eight levers finish", result.doneLevers === 8, `${result.doneLevers} complete${leverTime ? `, ${leverTime[0]} re-runs in ${leverTime[1]} s` : ""}`);
   check("beginner results: at most one warning above the fold", result.warnings <= 1, `${result.warnings} warnings`);
   check("beginner results: details start folded", result.detailsClosed);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

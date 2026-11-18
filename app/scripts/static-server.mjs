@@ -1,6 +1,6 @@
 // Static server for app/dist that applies dist/_headers like Cloudflare Pages does.
 // Shared by `npm run serve` (local production demo) and the e2e harness, so the demo and the
-// test exercise the same header semantics (LAUNCH_PLAN.md T3).
+// test exercise the same header semantics.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";

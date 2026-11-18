@@ -1,0 +1,22 @@
+# RiskLens: everything needed to build, run and test the project.
+#
+# Python packages (Python 3.10):
+#   python -m venv .venv
+#   .venv/Scripts/python -m pip install -r requirements.txt      (Linux/macOS: .venv/bin/python)
+#
+# The pins live next to the code that uses them; this file pulls them all in.
+-r reference/requirements.txt          # numpy, pytest: Python reference implementation (cross-checks the engine)
+-r data-pipeline/requirements-dev.txt  # pytest: data pipeline tests (the pipeline itself uses only the standard library)
+
+# ---------------------------------------------------------------------------------------------
+# Tools pip cannot install (versions the project is tested with):
+#
+#   Node.js 24             https://nodejs.org            then: cd app && npm ci
+#                          (installs the exact JavaScript libraries from app/package-lock.json:
+#                           React, Vite, Vitest, TypeScript, Testing Library)
+#   Rust 1.100.0           https://rustup.rs              then: rustup target add wasm32-unknown-unknown
+#   wasm-pack 0.15.1       cargo install wasm-pack --version 0.15.1 --locked
+#   bash                   built in on Linux/macOS; Git Bash on Windows (https://git-scm.com)
+#   Edge or Chrome         any recent version, only for the end-to-end test (npm run e2e)
+#
+# Then: bash scripts/build-engine.sh && cd app && npm run serve   (http://localhost:4173/)

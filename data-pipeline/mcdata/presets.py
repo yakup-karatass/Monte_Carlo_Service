@@ -3,7 +3,7 @@ stocks, bonds and cash, derived from one bundled snapshot. Output matches the co
 `PresetSet` (app/src/contracts/types.ts) and is written to app/public/data/presets-<snapshotId>.json
 with the same checksum rule as snapshots (mcdata/snapshot.py).
 
-Method (data_sources.md section 4; owner decision 2026-11-18: REAL returns, 10th/50th/90th percentile):
+Method (docs/data_sources.md section 4; owner decision 2026-11-18: REAL returns, 10th/50th/90th percentile):
 0. Monthly returns are made real with the snapshot's own CPI series: (1 + r) / (1 + inflation) - 1.
 1. For each asset, take every overlapping 20-year (240-month) window of real monthly returns and its
    compound ("geometric") annual growth g = exp(12 * mean(ln(1 + r))) - 1.

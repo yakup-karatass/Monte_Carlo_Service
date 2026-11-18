@@ -1,4 +1,4 @@
-"""Bundled-data pipeline: fetch -> transform -> check -> write (data_sources.md section 7).
+"""Bundled-data pipeline: fetch -> transform -> check -> write (docs/data_sources.md section 7).
 
 Usage (from data-pipeline/):
     python build.py fetch                                  # download raw files into raw/<today>[-n]/

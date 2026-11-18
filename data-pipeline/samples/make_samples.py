@@ -1,4 +1,4 @@
-"""Writes synthetic CSV files for manually testing the upload parser (data_sources.md section 8).
+"""Writes synthetic CSV files for manually testing the upload parser (docs/data_sources.md section 8).
 
 The numbers are random (fixed seed), not real market history. Run: python make_samples.py
 """

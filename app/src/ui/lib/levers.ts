@@ -1,5 +1,5 @@
 // "What changes the answer" (DEF-1): which inputs to move, by how much, and the plain sentences
-// that describe the result. Wording rules (risks_and_compliance.md §3): describe what the
+// that describe the result. Wording rules (no advice language; enforced by FORBIDDEN_PHRASES in src/ui/lib/wording.ts): describe what the
 // simulation shows when one input changes; never say what to do.
 
 import type { Estimate, LeverId, LeverResult, LeverSpec, MetricSet, RunRequest } from "../../contracts/types";

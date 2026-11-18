@@ -1,4 +1,4 @@
-// npm audit gate with a narrow, expiring allowlist (SEC-14, LAUNCH_PLAN.md R2).
+// npm audit gate with a narrow, expiring allowlist (SEC-14).
 //   node scripts/audit-check.mjs            (from the repo root; runs npm audit in app/)
 // Rules:
 //   1. Production dependencies (`npm audit --omit=dev`): any high/critical advisory fails. No exceptions.

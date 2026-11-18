@@ -1,5 +1,5 @@
 // License status and caveats of bundled data series (SnapshotAsset.licenseStatus / caveats).
-// "development-only" must be visible wherever the data is chosen or used (data_sources.md §7).
+// "development-only" must be visible wherever the data is chosen or used (docs/data_sources.md §7).
 import type { RunResult, Snapshot } from "../../contracts/types";
 import { Notice } from "./common";
 

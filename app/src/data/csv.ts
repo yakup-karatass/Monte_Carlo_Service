@@ -1,4 +1,4 @@
-// CSV upload parser (data_sources.md section 8, ADR-015). Runs only in the browser; nothing is uploaded.
+// CSV upload parser (docs/data_sources.md section 8, ADR-015). Runs only in the browser; nothing is uploaded.
 //
 // Format: first column `date` (YYYY-MM, or YYYY-MM-DD with the day ignored), then one column per
 // asset with monthly decimal total returns, optionally a column named `inflation`.

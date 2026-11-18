@@ -12,3 +12,24 @@ validation/out/
 app/.vitest/
 .vitest/
 validation/browser/.vite/
+
+# Development-process notes: kept locally, never pushed (owner rule)
+/AGENTS.md
+/CEO_REVIEW.md
+/CODEX_HANDOVER.md
+/Claude_Handover.md
+/DEPLOY.md
+/DEVELOPMENT_PLAN.md
+/INTEGRATION_REPORT.md
+/ITERATION_2_BACKLOG.md
+/ITERATION_3_PLAN.md
+/LAUNCH_PLAN.md
+/SAVEPOINT.md
+/TODOS.md
+/career_strategy.md
+/monte_carlo_research.md
+/open_questions.md
+/product_vision.md
+/risks_and_compliance.md
+/roadmap.md
+/app/wrangler.jsonc

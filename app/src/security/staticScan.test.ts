@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Security review (SECURITY_REVIEW.md): a static scan of shipped source for dangerous sinks.
+// Security review (docs/SECURITY_REVIEW.md): a static scan of shipped source for dangerous sinks.
 // Any new hit fails the suite; a deliberate exception must be added to ALLOW with a reason.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";

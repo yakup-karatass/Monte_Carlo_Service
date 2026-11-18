@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Security review (SECURITY_REVIEW.md): the Content Security Policy injected at build time.
+// Security review (docs/SECURITY_REVIEW.md): the Content Security Policy injected at build time.
 // Checks the policy the build plugin emits (no build needed) and, when app/dist exists, the
 // built index.html itself. SEC-01/02/03/05 are fixed; their tests are regression tests now.
 import { existsSync, readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-# Dependency update PRs (SECURITY_REVIEW.md §3). Actions stay pinned by commit SHA; Dependabot
+# Dependency update PRs (docs/SECURITY_REVIEW.md §3). Actions stay pinned by commit SHA; Dependabot
 # updates the SHA and the version comment together.
 version: 2
 updates:

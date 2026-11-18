@@ -2,7 +2,7 @@
 
 DEVELOPMENT NOTE: the equity series (Shiller data via DataHub) has no stated
 license for the original data and S&P index levels are S&P Dow Jones Indices
-data. The owner allowed it for development only; data_sources.md section 7
+data. The owner allowed it for development only; docs/data_sources.md section 7
 forbids bundling it in a commercial release without written permission.
 """
 
@@ -157,7 +157,7 @@ SHILLER_LONG_RATE_INFO = {
     ),
 }
 
-# License texts saved next to the data (data_sources.md section 7, step 1).
+# License texts saved next to the data (docs/data_sources.md section 7, step 1).
 LICENSE_PAGES = {
     # opendatacommons.org returns 403 to urllib; a manually saved copy (via curl) is kept if this fails.
     "odc-pddl-1.0.html": "https://opendatacommons.org/licenses/pddl/1-0/",
