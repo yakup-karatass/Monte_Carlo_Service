@@ -1,4 +1,4 @@
 # Python reference (ADR-012) and the cross-implementation test V11.
 # python -m venv reference/.venv && reference/.venv/Scripts/python -m pip install -r reference/requirements.txt
-numpy==2.2.6
+numpy==2.5.4
 pytest==9.2.0
