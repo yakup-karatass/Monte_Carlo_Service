@@ -11,7 +11,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 # Random-number crates are pinned EXACTLY (ADR-004): rand allows value-breaking
 # changes in minor versions, and the golden vectors (V13) depend on the stream.
-rand = { version = "=0.10.4", default-features = false }
+rand = { version = "=0.10.5", default-features = false }
 rand_core = { version = "=0.10.1", default-features = false }
 rand_chacha = { version = "=0.10.0", default-features = false }
 rand_distr = { version = "=0.6.0", default-features = false }
